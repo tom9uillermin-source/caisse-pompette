@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png"><link rel="icon" href="img/icon-192.png">
 <meta name="robots" content="noindex">
 <style>*,*::before,*::after{box-sizing:border-box}</style>
-<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796309216"></script>
+<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796310018"></script>
 </head><body><title>Caisse Pompette Noël</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -189,7 +189,8 @@ td.low{color:var(--terra);font-weight:600}
 
 <script>
 {
-const STANDS={frejus:'Fréjus',straph:'Saint-Raphaël',fnour:'Fréjus Nourriture'};
+const FULL={frejus:'Chalet Fréjus Boissons',straph:'Stand Saint-Raphaël',fnour:'Chalet Fréjus Nourriture'};const NAME=k=>FULL[k]||'Stand '+k;
+const STANDS={frejus:'Fréjus Boissons',straph:'Saint-Raphaël',fnour:'Fréjus Nourriture'};
 const STOCK_STANDS=['frejus','straph'];const CUSTOM_STANDS=['fnour'];const PST='fnour';
 const FLAVORS=['Negroni','Old Fashioned','Maï Taï','Santa Muerte','Lily Wang','Clover Club','Cristal Colada','Rosemary Jane','Amaretto Sour',"Tommy's Margarita"];
 const PREMIUM=['Negroni','Old Fashioned','Amaretto Sour',"Tommy's Margarita"];
@@ -269,12 +270,12 @@ function renderLogin(step,err){
     if(isOwner){L.innerHTML=`<div class="panel"><h2>Créer les codes d’accès</h2><p style="color:var(--mute)">Première ouverture : choisissez un code pour chaque stand (à donner aux vendeurs) et votre code gérant (à garder pour vous). 4 chiffres minimum.</p>${codeForm()}<div class="err" id="cerr"></div><button class="btn fir" id="saveCodes">Enregistrer les codes</button></div>`;return}
     L.innerHTML='<div class="panel"><h2>Caisse pas encore configurée</h2><p>Tom doit d’abord ouvrir la caisse pour créer les codes d’accès.</p></div>';return}
   if(!step){L.innerHTML=`<div class="lg-hero"><div><img class="lg-logo logo" src="img/logo.png" alt="Pompette Cocktails"><div class="lg-title">Qui ouvre la caisse ?</div><div style="color:var(--mute)">Marché de Noël · Fréjus & Saint-Raphaël</div><div class="choices">
-    <button class="choice" data-lg="frejus"><b>Stand Fréjus</b><span>Code du stand</span></button>
+    <button class="choice" data-lg="frejus"><b>Chalet Fréjus Boissons</b><span>Code du stand</span></button>
     <button class="choice" data-lg="straph"><b>Stand Saint-Raphaël</b><span>Code du stand</span></button>
     <button class="choice" data-lg="fnour"><b>Chalet Fréjus Nourriture</b><span>Code du chalet</span></button>
     <button class="choice adm" data-lg="admin"><b>Gérant</b><span>Tous les stands, prix, exports</span></button></div></div>${art()}</div>`;return}
   const st=step!=='admin';
-  L.innerHTML=`<div class="panel"><h2>${st?'Stand '+esc(STANDS[step]):'Accès gérant'}</h2>
+  L.innerHTML=`<div class="panel"><h2>${st?esc(NAME(step)):'Accès gérant'}</h2>
     <form id="lgForm">${st?'<label for="lgName">Prénom du vendeur</label><input type="text" id="lgName" autocomplete="off" required style="margin-bottom:12px">':''}
     <label for="lgCode">Code</label><input type="password" id="lgCode" inputmode="numeric" autocomplete="off" required>
     <div class="err">${esc(err||'')}</div>
@@ -282,7 +283,7 @@ function renderLogin(step,err){
   $('#lgForm').dataset.step=step;(st?$('#lgName'):$('#lgCode')).focus();
 }
 const art=()=>`<div class="lg-art" aria-hidden="true">${['Negroni','Lily Wang',"Tommy's Margarita",'Clover Club','Maï Taï'].map(f=>`<img src="img/b50-${slug(f)}.jpg" alt="">`).join('')}</div>`;
-function codeForm(){return `<div class="row" style="margin-bottom:10px"><div><label for="cF">Code stand Fréjus</label><input type="password" inputmode="numeric" id="cF" autocomplete="off"></div><div><label for="cS">Code stand Saint-Raphaël</label><input type="password" inputmode="numeric" id="cS" autocomplete="off"></div><div><label for="cN">Code chalet Fréjus Nourriture</label><input type="password" inputmode="numeric" id="cN" autocomplete="off"></div><div><label for="cA">Code gérant</label><input type="password" inputmode="numeric" id="cA" autocomplete="off"></div></div>`}
+function codeForm(){return `<div class="row" style="margin-bottom:10px"><div><label for="cF">Code chalet Fréjus Boissons</label><input type="password" inputmode="numeric" id="cF" autocomplete="off"></div><div><label for="cS">Code stand Saint-Raphaël</label><input type="password" inputmode="numeric" id="cS" autocomplete="off"></div><div><label for="cN">Code chalet Fréjus Nourriture</label><input type="password" inputmode="numeric" id="cN" autocomplete="off"></div><div><label for="cA">Code gérant</label><input type="password" inputmode="numeric" id="cA" autocomplete="off"></div></div>`}
 async function saveCodes(keepEmpty){
   const v={frejus:$('#cF').value.trim(),straph:$('#cS').value.trim(),fnour:$('#cN').value.trim(),admin:$('#cA').value.trim()};
   const e=$('#cerr');
@@ -316,7 +317,7 @@ function renderShell(){
   if(!T.some(t=>t[0]===tab))tab='caisse';
   $('#tabs').innerHTML=T.map(([k,v])=>`<button data-t="${k}" ${k===tab?'aria-current="page"':''}>${v}</button>`).join('');
   $('#hdr').innerHTML=(isAdmin()?`<div class="seg" id="standSeg">${Object.entries(STANDS).map(([k,v])=>`<button data-s="${k}" aria-pressed="${k===stand}">${v}</button>`).join('')}</div><span class="who">Gérant</span>`
-    :`<span class="who">Stand ${esc(STANDS[stand])} · ${esc(session.vendeur)}</span>`)+`<span class="sync" id="sync"></span><button class="out" id="logout">Fermer</button>`;
+    :`<span class="who">${esc(NAME(stand))} · ${esc(session.vendeur)}</span>`)+`<span class="sync" id="sync"></span><button class="out" id="logout">Fermer</button>`;
   syncLabel();show(tab);
 }
 function show(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
@@ -532,7 +533,7 @@ function agg(sales,f){
 function renderJournal(){
   const list=allToday().filter(s=>s.stand===stand).sort((a,b)=>b.ts-a.ts);
   const A=agg(list);
-  $('#v-journal').innerHTML=`<h2>Ventes d’aujourd’hui · Stand ${esc(STANDS[stand])}</h2>
+  $('#v-journal').innerHTML=`<h2>Ventes d’aujourd’hui · ${esc(NAME(stand))}</h2>
   <div class="kpis"><div class="kpi lead"><small>Chiffre d’affaires TTC</small><b>${eur(A.ttc)}</b></div><div class="kpi"><small>Tickets</small><b>${A.n}</b></div><div class="kpi"><small>Carte</small><b>${eur(A.pay.cb)}</b></div><div class="kpi"><small>Espèces</small><b>${eur(A.pay.esp)}</b></div></div>
   ${list.length?`<div class="panel scroll"><table><thead><tr><th>N°</th><th>Heure</th><th>Détail</th><th>Vendeur</th><th>Paiement</th><th class="n">Total</th><th></th></tr></thead><tbody>
   ${list.map(s=>`<tr class="${s.annulee?'x':''}"><td>${s.num}</td><td>${hm(s.ts)}</td><td>${s.items.map(i=>esc(i.qty+'× '+fullLabel(i)+(i.flavors?' ('+compact(i.flavors)+')':''))).join('<br>')}</td><td>${esc(s.vendeur||'—')}</td><td>${PAY[s.pay]||esc(s.pay)}${pending.some(p=>p.id===s.id)?' <span class="pill r">à envoyer</span>':''}</td><td class="n">${eur(s.total)}</td>
@@ -551,7 +552,7 @@ function renderZ(){
   const adm=isAdmin();
   $('#v-z').innerHTML=`<div class="tools">
     <div><label for="zd">Journée</label><input type="date" id="zd" value="${esc(zDate)}"></div>
-    ${adm?`<div><label>Stand</label><div class="seg" style="background:var(--sagebg)">${[['frejus','Fréjus'],['straph','Saint-Raphaël'],['fnour','Fréjus Nourriture'],['all','Tous']].map(([k,v])=>`<button data-zs="${k}" aria-pressed="${zStand===k}" style="color:var(--sage)">${v}</button>`).join('')}</div></div>`:`<div><label>Stand</label><div class="who" style="background:var(--sagebg);color:var(--sage)">${esc(STANDS[stand])}</div></div>`}
+    ${adm?`<div><label>Stand</label><div class="seg" style="background:var(--sagebg)">${[['frejus','Fréjus Boissons'],['straph','Saint-Raphaël'],['fnour','Fréjus Nourriture'],['all','Tous']].map(([k,v])=>`<button data-zs="${k}" aria-pressed="${zStand===k}" style="color:var(--sage)">${v}</button>`).join('')}</div></div>`:`<div><label>Stand</label><div class="who" style="background:var(--sagebg);color:var(--sage)">${esc(STANDS[stand])}</div></div>`}
     <div style="flex:1"></div>
     ${famsFor(zStand).map(f=>`<button class="btn fir" data-exf="${f}">Export ${FAMS[f]}</button>`).join('')}<button class="btn" id="exZ">Clôture complète</button><button class="btn" id="exJ">Détail des ventes</button>
   </div>
@@ -697,13 +698,13 @@ function renderStock(){
   list.forEach(subStock);
   if(adm&&mvEdit){
     const st=mvEdit.stand,ty=mvEdit.type;
-    $('#v-stock').innerHTML=`<div class="panel"><h2>${ty==='livraison'?'Livraison':'Inventaire'} · Stand ${esc(STANDS[st])}</h2>
+    $('#v-stock').innerHTML=`<div class="panel"><h2>${ty==='livraison'?'Livraison':'Inventaire'} · ${esc(NAME(st))}</h2>
     <p style="color:var(--mute)">${ty==='livraison'?'Saisissez les quantités livrées au stand : elles s’ajoutent au stock.':'Saisissez les quantités réellement comptées sur le stand : elles remplacent le stock calculé.'}</p>
     ${stockTable(st,ty)}<div class="row" style="margin-top:14px"><button class="btn" id="mvCancel">Annuler</button><button class="btn fir" id="mvSave">${ty==='livraison'?'Enregistrer la livraison':'Enregistrer l’inventaire'}</button></div></div>`;return}
   const low=st=>{const {S}=stockOf(st);return SKEYS().filter(k=>(S[k]||0)<=LOW(k))};
   const hist=mvts.filter(m=>list.includes(m.stand)).sort((a,b)=>b.ts-a.ts).slice(0,15);
   $('#v-stock').innerHTML=`<div class="stgrid ${list.length>1?'two':''}">${list.map(st=>{const o=stockOf(st);const l=low(st);
-    return `<div class="panel"><h2>Stand ${esc(STANDS[st])}</h2>
+    return `<div class="panel"><h2>${esc(NAME(st))}</h2>
     ${!o.known?'<div class="note">Aucun stock saisi pour ce stand. '+(adm?'Commencez par un inventaire ou une livraison.':'Tom doit saisir la première livraison.')+'</div>':
       l.length?`<div class="note">${l.length} référence${l.length>1?'s':''} à relivrer (en rouge).</div>`:'<div class="note ok">Stock suffisant partout.</div>'}
     <p style="color:var(--mute);font-size:14px;margin:6px 0">${o.last?'Dernière livraison : '+new Date(o.last.ts).toLocaleString('fr-FR',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}):'Pas encore de livraison.'}${o.inv?' · Inventaire du '+new Date(o.inv.ts).toLocaleDateString('fr-FR'):''}</p>
