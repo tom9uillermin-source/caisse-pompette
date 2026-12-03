@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png"><link rel="icon" href="img/icon-192.png">
 <meta name="robots" content="noindex">
 <style>*,*::before,*::after{box-sizing:border-box}</style>
-<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796308131"></script>
+<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796308539"></script>
 </head><body><title>Caisse Pompette Noël</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -215,7 +215,8 @@ const BAR=['verre','vin','soft'];
 const famOf=c=>FOODC.includes(c)?'food':BARF.includes(c)?'bar':'boutique';
 const FAMS={boutique:'Box & bouteilles',food:'Nourriture',bar:'Bar & boissons'};
 const rate=c=>c==='soft'?0.10:0.20; /* soft servi sur place 10 %, alcool 20 % */
-const rateOf=i=>i.tva!=null?+i.tva:rate(i.cat);
+const FREE=['frejus','fnour'];const isFree=st=>FREE.includes(st);const MENTION='TVA non applicable, art. 293 B du CGI';
+const rateOf=(i,st)=>isFree(st)?0:i.tva!=null?+i.tva:rate(i.cat);
 const pct=r=>(Math.round(r*1000)/10).toString().replace('.',',')+' %';
 const famsFor=st=>st==='fnour'?['food','bar']:st==='all'?['boutique','food','bar']:['boutique','bar'];
 const DEF_OFF={frejus:Object.fromEntries(['b3l_negroni','b3l_oldfashioned','b3l_maitai','b3l_santamuerte','b3l_lilywang','b3l_cloverclub','b3l_cristalcolada','b3l_rosemaryjane','b3l_amarettosour','b3l_tommysmargarita'].map(k=>[k,true])),straph:{spritz:true,blanc:true,rose:true,rouge:true,soft:true},fnour:null};
@@ -255,7 +256,7 @@ const isAdmin=()=>session?.role==='admin';
 const offAt=(st,id)=>{if(cfg.offStand&&cfg.offStand[st])return !!cfg.offStand[st][id];if(DEF_OFF[st]===null)return true;return !!DEF_OFF[st]?.[id]||!!cfg.off?.[id]};
 const custOf=st=>cprods.filter(p=>p.stand===st);
 const catalog=()=>DEFAULT.map(p=>({...p,price:cfg.prices?.[p.id]??p.price,off:offAt(stand,p.id)})).concat(custOf(stand).map(p=>({...p,price:+p.price,custom:true,off:p.actif===false})));
-const lineVat=l=>{const t=l.qty*l.pu;return t-t/(1+rateOf(l))};
+const lineVat=(l,st)=>{const t=l.qty*l.pu;return t-t/(1+rateOf(l,st))};
 const byId=id=>catalog().find(p=>p.id===id);
 const cartTotal=()=>r2(cart.reduce((s,l)=>s+l.qty*l.pu,0));
 const allToday=()=>{const ids=new Set(todaySales.map(s=>s.id));return todaySales.concat(pending.filter(p=>p.date===today()&&!ids.has(p.id)))};
@@ -348,7 +349,7 @@ function renderTicket(){
     <div><div>${esc(fullLabel(l))}</div>${l.flavors?`<div class="d">${esc(compact(l.flavors))}</div>`:''}</div>
     <div class="p">${eur(l.qty*l.pu)}</div></li>`).join('')}</ul>`:`<div class="empty">Touchez un produit pour l’ajouter.</div>`}
   <div class="tot"><span>Total TTC</span><b>${eur(t)}</b></div>
-  <div class="vat">dont TVA : ${eur(cart.reduce((s,l)=>s+lineVat(l),0))}</div>
+  <div class="vat">${isFree(stand)?MENTION:'dont TVA : '+eur(cart.reduce((s,l)=>s+lineVat(l,stand),0))}</div>
   <div class="pays">${Object.entries(PAY).map(([k,v])=>`<button class="btn ${k==='cb'?'pri':k==='esp'?'fir':''}" data-pay="${k}" ${cart.length?'':'disabled'}>${k==='cb'?'CB':v}</button>`).join('')}</div>
   ${cart.length?'<button class="link" id="clear">Vider le ticket</button>':''}`;
   $('#pbTot').textContent=eur(t);
@@ -454,30 +455,32 @@ function toast(msg,undo,mail){
   toastT=setTimeout(()=>d.remove(),mail?12000:8000);
 }
 /* ---------- ticket par e-mail ---------- */
-const SOC={nom:'Pompette Cocktails',raison:'SARL Carlemin',adr:'57 avenue Archimède, 83700 Saint-Raphaël',siret:'909 716 037',tva:'FR64909716037',web:'pompettecocktails.com'};
+const SOC_P={nom:'Pompette Cocktails',lignes:['SARL Carlemin · 57 avenue Archimède, 83700 Saint-Raphaël','SIRET 909 716 037 · TVA FR64909716037'],web:'pompettecocktails.com'};
+const SOC_H={nom:'H Pâtisserie',lignes:['Hpatisserie · micro-entreprise','SIRET 908 835 358 00023'],web:''};
+const socOf=st=>isFree(st)?SOC_H:SOC_P;
 let lastSale=null;
 const findSale=id=>allToday().find(s=>s.id===id)||zSales.find(s=>s.id===id)||(lastSale&&lastSale.id===id?lastSale:null);
 function ticketText(s){
   const d=new Date(s.ts);const L=[];const sep='--------------------------------';
-  L.push(SOC.nom.toUpperCase(),SOC.raison+' · '+SOC.adr,'SIRET '+SOC.siret+' · TVA '+SOC.tva,'',
+  const SOC=socOf(s.stand);L.push(SOC.nom.toUpperCase(),...SOC.lignes,'',
     'Marché de Noël · '+(STANDS[s.stand]||s.stand),'Ticket n° '+s.num+' du '+d.toLocaleDateString('fr-FR')+' à '+hm(s.ts),'Vendeur : '+(s.vendeur||'—'));
   if(s.annulee)L.push('*** TICKET ANNULÉ ***');
   L.push(sep);
   const tv={};let tot=0;
-  s.items.forEach(i=>{const t=r2(i.qty*i.pu);tot+=t;const r=rateOf(i);tv[r]=(tv[r]||0)+lineVat(i);
+  s.items.forEach(i=>{const t=r2(i.qty*i.pu);tot+=t;const r=rateOf(i,s.stand);tv[r]=(tv[r]||0)+lineVat(i,s.stand);
     L.push(i.qty+' × '+fullLabel(i)+' : '+eur(t));
     if(i.flavors)L.push('    '+compact(i.flavors));
     if(i.qty>1)L.push('    ('+eur(i.pu)+' l’unité)')});
   tot=r2(tot);const tva=Object.values(tv).reduce((a,b)=>a+b,0);
   L.push(sep,'TOTAL TTC : '+eur(tot));
-  Object.keys(tv).sort((a,b)=>a-b).forEach(r=>L.push('dont TVA '+pct(+r)+' : '+eur(tv[r])));
-  L.push('Total HT : '+eur(tot-tva),'Payé par : '+(PAY[s.pay]||s.pay)+(s.pay==='esp'&&s.recu!=null&&s.recu>tot?' (reçu '+eur(s.recu)+', rendu '+eur(s.recu-tot)+')':''),'',
-    'Merci de votre visite.',SOC.web);
+  if(isFree(s.stand))L.push(MENTION);else{Object.keys(tv).sort((a,b)=>a-b).forEach(r=>L.push('dont TVA '+pct(+r)+' : '+eur(tv[r])));L.push('Total HT : '+eur(tot-tva))}
+  L.push('Payé par : '+(PAY[s.pay]||s.pay)+(s.pay==='esp'&&s.recu!=null&&s.recu>tot?' (reçu '+eur(s.recu)+', rendu '+eur(s.recu-tot)+')':''),'',
+    'Merci de votre visite.',...(SOC.web?[SOC.web]:[]));
   return L.join('\n');
 }
 function openMail(id){
   const s=findSale(id);if(!s){toast('Ticket introuvable');return}
-  const txt=ticketText(s);const subj='Votre ticket Pompette n° '+s.num+' du '+new Date(s.ts).toLocaleDateString('fr-FR');
+  const txt=ticketText(s);const subj='Votre ticket '+socOf(s.stand).nom+' n° '+s.num+' du '+new Date(s.ts).toLocaleDateString('fr-FR');
   $('#layer').innerHTML=`<div class="sheet" id="sh"><div><h3>Envoyer le ticket n° ${s.num} · ${eur(s.total)}</h3>
     <label for="mlTo">E-mail du client</label><input type="text" id="mlTo" inputmode="email" autocomplete="off" placeholder="client@exemple.fr">
     <div class="err" id="mlErr"></div>
@@ -508,7 +511,7 @@ function agg(sales,f){
   ok.forEach(s=>{const its=s.items.filter(inF);const tot=its.reduce((a,it)=>a+it.qty*it.pu,0);
     A.ttc+=tot;A.pay[s.pay]=(A.pay[s.pay]||0)+tot;A.payN[s.pay]=(A.payN[s.pay]||0)+1;
     const v=s.vendeur||'—';A.vend[v]=(A.vend[v]||0)+tot;
-    its.forEach(it=>{const k=aggLabel(it);const t=it.qty*it.pu,tv=lineVat(it),rt=rateOf(it);A.tva+=tv;if(rt===0.1)A.tva10+=tv;else if(rt===0.2)A.tva20+=tv;A.tvaBy[rt]=(A.tvaBy[rt]||0)+tv;
+    its.forEach(it=>{const k=aggLabel(it);const t=it.qty*it.pu,tv=lineVat(it,s.stand),rt=rateOf(it,s.stand);A.tva+=tv;if(rt===0.1)A.tva10+=tv;else if(rt===0.2)A.tva20+=tv;A.tvaBy[rt]=(A.tvaBy[rt]||0)+tv;
       const P=A.prod[k]||(A.prod[k]={label:k,cat:it.cat,r:rt,qty:0,kg:0,ca:0,ht:0});P.qty+=it.qty;if(it.w)P.kg+=it.w*it.qty;P.ca+=t;P.ht+=t-tv;
       const F=f=>A.fl[f]||(A.fl[f]={b10:0,b50:0,b3l:0});
       if(it.cat==='box'){if(it.id==='box6')A.box6+=it.qty;else A.box3+=it.qty;(it.flavors||[]).forEach(f=>F(f).b10+=it.qty)}
@@ -553,12 +556,12 @@ function renderZ(){
   <div class="kpis">
     <div class="kpi lead"><small>CA TTC</small><b>${eur(A.ttc)}</b></div>
     <div class="kpi"><small>CA HT</small><b>${eur(A.ht)}</b></div>
-    <div class="kpi"><small>TVA</small><b>${eur(A.tva)}</b></div>
+    <div class="kpi"><small>TVA</small><b>${isFree(zStand)?'<span style="font-size:.55em">non applicable</span>':eur(A.tva)}</b></div>
     <div class="kpi"><small>Tickets${A.nx?` (+${A.nx} annulé${A.nx>1?'s':''})`:''}</small><b>${A.n}</b></div>
     <div class="kpi"><small>Panier moyen</small><b>${eur(A.n?A.ttc/A.n:0)}</b></div>
   </div>
   <div class="cols">${famsFor(zStand).filter(f=>zStand!=='all'||f!=='food'||agg(sales,'food').n).map(f=>{const B=agg(sales,f);const pr=Object.values(B.prod).sort((a,b)=>b.ca-a.ca);return `<div class="panel fam"><h2>${FAMS[f]}</h2>
-    <div class="kpis" style="margin-top:0"><div class="kpi lead"><small>CA TTC</small><b>${eur(B.ttc)}</b></div><div class="kpi"><small>HT</small><b>${eur(B.ht)}</b></div><div class="kpi"><small>TVA${B.n?' ('+tvaLbl(B)+')':''}</small><b>${eur(B.tva)}</b></div></div>
+    <div class="kpis" style="margin-top:0"><div class="kpi lead"><small>CA TTC</small><b>${eur(B.ttc)}</b></div><div class="kpi"><small>HT</small><b>${eur(B.ht)}</b></div><div class="kpi"><small>TVA${B.n&&!isFree(zStand)?' ('+tvaLbl(B)+')':''}</small><b>${isFree(zStand)?'<span style="font-size:.55em">non applicable</span>':eur(B.tva)}</b></div></div>
     <table><tbody>${Object.keys(PAY).map(k=>`<tr><td>${PAY[k]}</td><td class="n">${B.payN[k]||0} t.</td><td class="n">${eur(B.pay[k]||0)}</td></tr>`).join('')}</tbody></table>
     ${pr.length?`<table style="margin-top:10px"><thead><tr><th>Produit</th><th class="n">Qté</th><th class="n">TTC</th></tr></thead><tbody>${pr.map(p=>`<tr><td>${esc(p.label)}</td><td class="n">${qtyLbl(p)}</td><td class="n">${eur(p.ca)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucune vente.</div>'}
     ${f==='boutique'?`<p style="color:var(--mute);font-size:14px">${B.box3} box de 3 + ${B.box6} box de 6 = ${B.n10} petites bouteilles · ${B.n50} bouteilles 50 cL${B.n3l?' · '+B.n3l+' bag-in-box':''}</p>`:''}</div>`}).join('')}</div>
@@ -575,7 +578,7 @@ function renderZ(){
       <button class="btn pri" id="doZ" style="width:100%;margin-top:14px">${Z?'Re-clôturer la journée':'Clôturer la journée'}</button>`}
       ${Object.keys(A.vend).length?`<h2>Par vendeur</h2><table><tbody>${Object.entries(A.vend).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${eur(v)}</td></tr>`).join('')}</tbody></table>`:''}
     </div>
-    ${zStand==='fnour'?`<div class="panel"><h2>TVA par taux</h2><table><tbody>${Object.keys(A.tvaBy).sort((a,b)=>a-b).map(r=>`<tr><td>TVA ${pct(+r)}</td><td class="n">${eur(A.tvaBy[r])}</td></tr>`).join('')||'<tr><td>Aucune vente</td><td></td></tr>'}<tr><td><b>Total TVA</b></td><td class="n"><b>${eur(A.tva)}</b></td></tr></tbody></table></div>`:`<div class="panel"><h2>Sorties de stock</h2>
+    ${zStand==='fnour'?`<div class="panel"><h2>TVA</h2><p style="margin:0">H Pâtisserie est en micro-entreprise : ${MENTION}. Les montants sont encaissés tels quels, sans TVA.</p></div>`:zStand==='never'?`<div class="panel"><h2>TVA par taux</h2><table><tbody>${Object.keys(A.tvaBy).sort((a,b)=>a-b).map(r=>`<tr><td>TVA ${pct(+r)}</td><td class="n">${eur(A.tvaBy[r])}</td></tr>`).join('')||'<tr><td>Aucune vente</td><td></td></tr>'}<tr><td><b>Total TVA</b></td><td class="n"><b>${eur(A.tva)}</b></td></tr></tbody></table></div>`:`<div class="panel"><h2>Sorties de stock</h2>
       <div class="kpis" style="margin-top:0"><div class="kpi"><small>Bouteilles 10 cL</small><b>${A.n10}</b></div><div class="kpi"><small>Bouteilles 50 cL</small><b>${A.n50}</b></div><div class="kpi"><small>Bag-in-box 3 L</small><b>${A.n3l}</b></div><div class="kpi"><small>Verres servis</small><b>${A.nv}</b></div></div>
       <div class="scroll"><table><thead><tr><th>Cocktail</th><th class="n">10 cL (box)</th><th class="n">50 cL</th><th class="n">3 L</th></tr></thead><tbody>
       ${FLAVORS.map(f=>`<tr><td><img class="mini" src="${fImg(f)}" alt="">${esc(f)}</td><td class="n">${A.fl[f].b10}</td><td class="n">${A.fl[f].b50}</td><td class="n">${A.fl[f].b3l}</td></tr>`).join('')}
@@ -604,7 +607,7 @@ function zCsv(f){
 function jCsv(){
   const R=[['Date','Heure','Stand','Ticket','Vendeur','Activité','Produit','Contenance','Cocktails dans la box','Quantité','PU TTC','Total TTC','Taux TVA','Total HT','TVA','Paiement','Statut']];
   zList().sort((a,b)=>a.ts-b.ts).forEach(s=>s.items.forEach(i=>{const t=i.qty*i.pu;
-    const tv=lineVat(i);R.push([s.date,hm(s.ts),STANDS[s.stand],s.num,s.vendeur||'',FAMS[famOf(i.cat)],i.label,i.w?grams(i.w):i.cu?'pièce':i.cat==='b50'?'50 cL':i.cat==='b3l'?'3 L':i.cat==='box'?(i.flavors||[]).length+'×10 cL':'verre',i.flavors?compact(i.flavors):'',i.qty,num(i.pu),num(t),pct(rateOf(i)),num(t-tv),num(tv),PAY[s.pay],s.annulee?'Annulée':'Validée'])}));
+    const tv=lineVat(i,s.stand);R.push([s.date,hm(s.ts),STANDS[s.stand],s.num,s.vendeur||'',FAMS[famOf(i.cat)],i.label,i.w?grams(i.w):i.cu?'pièce':i.cat==='b50'?'50 cL':i.cat==='b3l'?'3 L':i.cat==='box'?(i.flavors||[]).length+'×10 cL':'verre',i.flavors?compact(i.flavors):'',i.qty,num(i.pu),num(t),(isFree(s.stand)?'non applicable':pct(rateOf(i,s.stand))),num(t-tv),num(tv),PAY[s.pay],s.annulee?'Annulée':'Validée'])}));
   return csv(R);
 }
 async function exportFile(name,data){
@@ -726,8 +729,8 @@ function prodForm(p,inSheet){
   <div><label for="pfP">Prix TTC (€)</label><input type="number" id="pfP" step="0.10" min="0" inputmode="decimal" required value="${p.price===''?'':(+p.price).toFixed(2)}"></div></div>
   <div class="row" style="margin-bottom:10px"><div><label for="pfC">Rayon</label><select id="pfC">${Object.entries(CCATS).map(([k,v])=>`<option value="${k}" ${k===p.cat?'selected':''}>${v}</option>`).join('')}</select></div>
   <div><label for="pfU">Vendu</label><select id="pfU"><option value="piece" ${p.unite!=='kg'?'selected':''}>à la pièce</option><option value="kg" ${p.unite==='kg'?'selected':''}>au kilo (prix au kg)</option></select></div>
-  <div><label for="pfT">TVA</label><select id="pfT">${RATES.map(([r,l])=>`<option value="${r}" ${Math.abs(r-(+p.tva))<1e-9?'selected':''}>${l}</option>`).join('')}</select></div></div>
-  <p style="color:var(--mute);font-size:14px;margin:4px 0 12px">TVA : 20 % pour l’alcool ; 10 % pour ce qui se mange ou se boit sur place (part de gâteau, soda, eau) ; 5,5 % pour un produit alimentaire emporté (gâteau entier, pain d’épices au kilo).</p>
+  ${isFree(PST)?'<input type="hidden" id="pfT" value="0"></div><p style="color:var(--mute);font-size:14px;margin:4px 0 12px">H Pâtisserie est en micro-entreprise : TVA non applicable (art. 293 B du CGI). Le prix saisi est le prix payé par le client.</p>':`<div><label for="pfT">TVA</label><select id="pfT">${RATES.map(([r,l])=>`<option value="${r}" ${Math.abs(r-(+p.tva))<1e-9?'selected':''}>${l}</option>`).join('')}</select></div></div>
+  <p style="color:var(--mute);font-size:14px;margin:4px 0 12px">TVA : 20 % pour l’alcool ; 10 % pour ce qui se mange ou se boit sur place (part de gâteau, soda, eau) ; 5,5 % pour un produit alimentaire emporté (gâteau entier, pain d’épices au kilo).</p>`}
   <div class="err" id="pErr"></div>
   <div class="row"><button type="button" class="btn" id="pCancel">${inSheet||p.id?'Annuler':'Effacer'}</button><button class="btn fir" type="submit">${p.id?'Enregistrer':'Ajouter le produit'}</button></div></form>`;
 }
@@ -741,7 +744,7 @@ function renderPList(){
   const box=$('#pList');if(!box)return;const st=isAdmin()?PST:stand;
   const L=custOf(st).slice().sort((a,b)=>Object.keys(CCATS).indexOf(a.cat)-Object.keys(CCATS).indexOf(b.cat)||a.label.localeCompare(b.label,'fr'));
   box.innerHTML=`<h2>${L.length} produit${L.length>1?'s':''}</h2>${L.length?`<div class="scroll"><table><thead><tr><th>Produit</th><th class="n">Prix</th><th class="n">TVA</th><th></th></tr></thead><tbody>
-  ${L.map(p=>`<tr class="${p.actif===false?'x':''}"><td><img class="mini" src="${tile(p)}" alt="">${esc(p.label)}<br><small style="color:var(--mute)">${esc(CCATS[p.cat]||'')}</small></td><td class="n">${eur(+p.price)}${p.unite==='kg'?'/kg':''}</td><td class="n">${pct(+p.tva)}</td>
+  ${L.map(p=>`<tr class="${p.actif===false?'x':''}"><td><img class="mini" src="${tile(p)}" alt="">${esc(p.label)}<br><small style="color:var(--mute)">${esc(CCATS[p.cat]||'')}</small></td><td class="n">${eur(+p.price)}${p.unite==='kg'?'/kg':''}</td><td class="n">${(isFree(p.stand)?'—':pct(+p.tva))}</td>
   <td style="white-space:nowrap"><button class="link" data-pe="${esc(p.id)}">Modifier</button> · <button class="link" data-pa="${esc(p.id)}">${p.actif===false?'Remettre':'Retirer'}</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucun produit.</div>'}`;
 }
 function openProdSheet(){
