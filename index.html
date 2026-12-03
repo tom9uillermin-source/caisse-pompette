@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png"><link rel="icon" href="img/icon-192.png">
 <meta name="robots" content="noindex">
 <style>*,*::before,*::after{box-sizing:border-box}</style>
-<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796304301"></script>
+<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796305446"></script>
 </head><body><title>Caisse Pompette Noël</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -114,7 +114,7 @@ h2:first-child{margin-top:0}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .row>*{flex:1}
 label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
-input[type=number],input[type=date],input[type=text],input[type=password]{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+input[type=number],input[type=date],input[type=text],input[type=password],select{width:100%;color:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .big-out{font:500 34px 'Bodoni Moda',Didot,serif;font-variant-numeric:lining-nums}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;z-index:30;max-width:calc(100% - 32px)}
 .toast button{background:none;border:0;color:var(--bg);text-decoration:underline;font-weight:600}
@@ -181,6 +181,7 @@ td.low{color:var(--terra);font-weight:600}
   <section id="v-prix" hidden></section>
   <section id="v-acces" hidden></section>
   <section id="v-stock" hidden></section>
+  <section id="v-produits" hidden></section>
 </main>
 
 <div class="paybar" id="paybar" hidden><div><small style="color:var(--mute)">Total ticket</small><br><b id="pbTot">0,00 €</b></div><button class="btn pri" id="pbGo">Voir le ticket</button></div>
@@ -188,7 +189,8 @@ td.low{color:var(--terra);font-weight:600}
 
 <script>
 {
-const STANDS={frejus:'Fréjus',straph:'Saint-Raphaël'};
+const STANDS={frejus:'Fréjus',straph:'Saint-Raphaël',fnour:'Fréjus Nourriture'};
+const STOCK_STANDS=['frejus','straph'];const CUSTOM_STANDS=['fnour'];const PST='fnour';
 const FLAVORS=['Negroni','Old Fashioned','Maï Taï','Santa Muerte','Lily Wang','Clover Club','Cristal Colada','Rosemary Jane','Amaretto Sour',"Tommy's Margarita"];
 const PREMIUM=['Negroni','Old Fashioned','Amaretto Sour',"Tommy's Margarita"];
 const slug=s=>s.normalize('NFD').replace(/[^\w]/g,'').toLowerCase();
@@ -205,17 +207,23 @@ const DEFAULT=[
   ...FLAVORS.map(f=>({id:'b50_'+slug(f),cat:'b50',label:f,price:PREMIUM.includes(f)?29:25})),
   ...FLAVORS.map(f=>({id:'b3l_'+slug(f),cat:'b3l',label:f,price:PREMIUM.includes(f)?129:109}))
 ];
-const CAT={box:'Box à composer',verre:'Cocktails au verre',vin:'Vins au verre',soft:'Softs',b50:'Bouteilles 50 cL',b3l:'Bag-in-box 3 L'};
+const CAT={box:'Box à composer',verre:'Cocktails au verre',vin:'Vins au verre',soft:'Softs',b50:'Bouteilles 50 cL',b3l:'Bag-in-box 3 L',patis:'Pâtisseries & gâteaux',sale:'Salé',pichet:'Pichets de vin',vinb:'Vins en bouteille',boisson:'Boissons sans alcool',autre:'Autres'};
+const CCATS={patis:'Pâtisseries & gâteaux',sale:'Salé',vinb:'Vins en bouteille',pichet:'Pichets de vin',vin:'Vins au verre',boisson:'Boissons sans alcool',autre:'Autres'};
+const FOODC=['patis','sale','autre'];const BARF=['verre','vin','soft','pichet','vinb','boisson'];
 const UNIT={b50:'50 cL',b3l:'3 L',box:'',verre:'',vin:'',soft:''};
 const BAR=['verre','vin','soft'];
-const famOf=c=>BAR.includes(c)?'bar':'boutique';
-const FAMS={boutique:'Box & bouteilles',bar:'Bar : verres & softs'};
+const famOf=c=>FOODC.includes(c)?'food':BARF.includes(c)?'bar':'boutique';
+const FAMS={boutique:'Box & bouteilles',food:'Nourriture',bar:'Bar & boissons'};
 const rate=c=>c==='soft'?0.10:0.20; /* soft servi sur place 10 %, alcool 20 % */
-const DEF_OFF={frejus:Object.fromEntries(['b3l_negroni','b3l_oldfashioned','b3l_maitai','b3l_santamuerte','b3l_lilywang','b3l_cloverclub','b3l_cristalcolada','b3l_rosemaryjane','b3l_amarettosour','b3l_tommysmargarita'].map(k=>[k,true])),straph:{spritz:true,blanc:true,rose:true,rouge:true,soft:true}};
+const rateOf=i=>i.tva!=null?+i.tva:rate(i.cat);
+const pct=r=>(Math.round(r*1000)/10).toString().replace('.',',')+' %';
+const famsFor=st=>st==='fnour'?['food','bar']:st==='all'?['boutique','food','bar']:['boutique','bar'];
+const DEF_OFF={frejus:Object.fromEntries(['b3l_negroni','b3l_oldfashioned','b3l_maitai','b3l_santamuerte','b3l_lilywang','b3l_cloverclub','b3l_cristalcolada','b3l_rosemaryjane','b3l_amarettosour','b3l_tommysmargarita'].map(k=>[k,true])),straph:{spritz:true,blanc:true,rose:true,rouge:true,soft:true},fnour:null};
 const PAY={cb:'Carte bancaire',esp:'Espèces',chq:'Chèque'};
 const VAT=0.2;
 const fImg=f=>'img/b10-'+slug(f)+'.jpg';
-const pImg=p=>p.cat==='box'?'img/'+p.id+'.jpg':BAR.includes(p.cat)?'img/verre-'+p.id+(p.id==='mule'||p.id==='mojito'?'.jpg':'.svg'):'img/'+p.cat+'-'+slug(p.label)+'.jpg';
+const tile=p=>{const f=famOf(p.cat);const bg=f==='food'?'#e9c99a':f==='bar'?'#b9cbe6':'#e3d6c4';const L=esc((p.label||'?').trim().charAt(0).toUpperCase());return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="14" fill="${bg}"/><text x="50" y="66" font-family="Georgia,serif" font-size="48" text-anchor="middle" fill="#1e2937">${L}</text></svg>`)};
+const pImg=p=>(p.custom||p.cu)?tile(p):p.cat==='box'?'img/'+p.id+'.jpg':BAR.includes(p.cat)?'img/verre-'+p.id+(p.id==='mule'||p.id==='mojito'?'.jpg':'.svg'):'img/'+p.cat+'-'+slug(p.label)+'.jpg';
 const sortCat=a=>a.slice().sort((x,y)=>x.price-y.price||x.label.localeCompare(y.label,'fr'));
 
 const $=s=>document.querySelector(s);
@@ -226,7 +234,9 @@ const r2=n=>Math.round(n*100)/100;
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const hm=ts=>new Date(ts).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const fullLabel=i=>i.label+(UNIT[i.cat]?' '+UNIT[i.cat]:'');
+const grams=w=>w<1?Math.round(w*1000)+' g':(Math.round(w*1000)/1000).toString().replace('.',',')+' kg';
+const fullLabel=i=>i.label+(UNIT[i.cat]?' '+UNIT[i.cat]:'')+(i.w?' · '+grams(i.w):'');
+const aggLabel=i=>i.label+(UNIT[i.cat]?' '+UNIT[i.cat]:'')+(i.w?' (au kg)':'');
 async function hash(code){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pompette-caisse|'+code));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'x'+code}}
 
 let db=null,dl=null,user=null,isOwner=false,dbReady=false;
@@ -239,11 +249,13 @@ let cart=[];
 let todaySales=[],zSales=[],zDate=today(),zStand=stand,unsubZ=null;
 let pending=ls.get('pp_pending',[]);
 let caisseDoc={},clotures={};
+let cprods=[];
 const isAdmin=()=>session?.role==='admin';
 
-const offAt=(st,id)=>cfg.offStand?!!cfg.offStand[st]?.[id]:(!!DEF_OFF[st]?.[id]||!!cfg.off?.[id]);
-const catalog=()=>DEFAULT.map(p=>({...p,price:cfg.prices?.[p.id]??p.price,off:offAt(stand,p.id)}));
-const lineVat=l=>{const t=l.qty*l.pu;return t-t/(1+rate(l.cat))};
+const offAt=(st,id)=>{if(cfg.offStand&&cfg.offStand[st])return !!cfg.offStand[st][id];if(DEF_OFF[st]===null)return true;return !!DEF_OFF[st]?.[id]||!!cfg.off?.[id]};
+const custOf=st=>cprods.filter(p=>p.stand===st);
+const catalog=()=>DEFAULT.map(p=>({...p,price:cfg.prices?.[p.id]??p.price,off:offAt(stand,p.id)})).concat(custOf(stand).map(p=>({...p,price:+p.price,custom:true,off:p.actif===false})));
+const lineVat=l=>{const t=l.qty*l.pu;return t-t/(1+rateOf(l))};
 const byId=id=>catalog().find(p=>p.id===id);
 const cartTotal=()=>r2(cart.reduce((s,l)=>s+l.qty*l.pu,0));
 const allToday=()=>{const ids=new Set(todaySales.map(s=>s.id));return todaySales.concat(pending.filter(p=>p.date===today()&&!ids.has(p.id)))};
@@ -258,7 +270,8 @@ function renderLogin(step,err){
   if(!step){L.innerHTML=`<div class="lg-hero"><div><img class="lg-logo logo" src="img/logo.png" alt="Pompette Cocktails"><div class="lg-title">Qui ouvre la caisse ?</div><div style="color:var(--mute)">Marché de Noël · Fréjus & Saint-Raphaël</div><div class="choices">
     <button class="choice" data-lg="frejus"><b>Stand Fréjus</b><span>Code du stand</span></button>
     <button class="choice" data-lg="straph"><b>Stand Saint-Raphaël</b><span>Code du stand</span></button>
-    <button class="choice adm" data-lg="admin"><b>Gérant</b><span>Les deux stands, prix, exports</span></button></div></div>${art()}</div>`;return}
+    <button class="choice" data-lg="fnour"><b>Chalet Fréjus Nourriture</b><span>Code du chalet</span></button>
+    <button class="choice adm" data-lg="admin"><b>Gérant</b><span>Tous les stands, prix, exports</span></button></div></div>${art()}</div>`;return}
   const st=step!=='admin';
   L.innerHTML=`<div class="panel"><h2>${st?'Stand '+esc(STANDS[step]):'Accès gérant'}</h2>
     <form id="lgForm">${st?'<label for="lgName">Prénom du vendeur</label><input type="text" id="lgName" autocomplete="off" required style="margin-bottom:12px">':''}
@@ -268,9 +281,9 @@ function renderLogin(step,err){
   $('#lgForm').dataset.step=step;(st?$('#lgName'):$('#lgCode')).focus();
 }
 const art=()=>`<div class="lg-art" aria-hidden="true">${['Negroni','Lily Wang',"Tommy's Margarita",'Clover Club','Maï Taï'].map(f=>`<img src="img/b50-${slug(f)}.jpg" alt="">`).join('')}</div>`;
-function codeForm(){return `<div class="row" style="margin-bottom:10px"><div><label for="cF">Code stand Fréjus</label><input type="password" inputmode="numeric" id="cF" autocomplete="off"></div><div><label for="cS">Code stand Saint-Raphaël</label><input type="password" inputmode="numeric" id="cS" autocomplete="off"></div><div><label for="cA">Code gérant</label><input type="password" inputmode="numeric" id="cA" autocomplete="off"></div></div>`}
+function codeForm(){return `<div class="row" style="margin-bottom:10px"><div><label for="cF">Code stand Fréjus</label><input type="password" inputmode="numeric" id="cF" autocomplete="off"></div><div><label for="cS">Code stand Saint-Raphaël</label><input type="password" inputmode="numeric" id="cS" autocomplete="off"></div><div><label for="cN">Code chalet Fréjus Nourriture</label><input type="password" inputmode="numeric" id="cN" autocomplete="off"></div><div><label for="cA">Code gérant</label><input type="password" inputmode="numeric" id="cA" autocomplete="off"></div></div>`}
 async function saveCodes(keepEmpty){
-  const v={frejus:$('#cF').value.trim(),straph:$('#cS').value.trim(),admin:$('#cA').value.trim()};
+  const v={frejus:$('#cF').value.trim(),straph:$('#cS').value.trim(),fnour:$('#cN').value.trim(),admin:$('#cA').value.trim()};
   const e=$('#cerr');
   const bad=Object.entries(v).find(([k,c])=>!(keepEmpty&&!c)&&!/^\d{4,8}$/.test(c));
   if(bad){e.textContent='Chaque code doit faire 4 à 8 chiffres.';return}
@@ -297,8 +310,8 @@ let confirmLogout=false;
 function renderShell(){
   const on=!!session;
   $('#login').hidden=on;$('#nav').hidden=!on;
-  if(!on){['caisse','journal','z','stock','prix','acces'].forEach(k=>$('#v-'+k).hidden=true);$('#paybar').hidden=true;$('#hdr').innerHTML=`<span class="sync" id="sync"></span>`;syncLabel();renderLogin();return}
-  const T=isAdmin()?[['caisse','Caisse'],['journal','Ventes du jour'],['z','Clôture & export'],['stock','Stock des stands'],['prix','Prix & produits'],['acces','Codes d’accès']]:[['caisse','Caisse'],['journal','Ventes du jour'],['z','Clôture du stand'],['stock','Stock du stand']];
+  if(!on){['caisse','journal','z','stock','prix','acces','produits'].forEach(k=>$('#v-'+k).hidden=true);$('#paybar').hidden=true;$('#hdr').innerHTML=`<span class="sync" id="sync"></span>`;syncLabel();renderLogin();return}
+  const T=isAdmin()?[['caisse','Caisse'],['journal','Ventes du jour'],['z','Clôture & export'],['stock','Stock des stands'],['prix','Prix & produits'],['produits','Produits Nourriture'],['acces','Codes d’accès']]:CUSTOM_STANDS.includes(stand)?[['caisse','Caisse'],['journal','Ventes du jour'],['z','Clôture du stand'],['produits','Produits du chalet']]:[['caisse','Caisse'],['journal','Ventes du jour'],['z','Clôture du stand'],['stock','Stock du stand']];
   if(!T.some(t=>t[0]===tab))tab='caisse';
   $('#tabs').innerHTML=T.map(([k,v])=>`<button data-t="${k}" ${k===tab?'aria-current="page"':''}>${v}</button>`).join('');
   $('#hdr').innerHTML=(isAdmin()?`<div class="seg" id="standSeg">${Object.entries(STANDS).map(([k,v])=>`<button data-s="${k}" aria-pressed="${k===stand}">${v}</button>`).join('')}</div><span class="who">Gérant</span>`
@@ -306,9 +319,9 @@ function renderShell(){
   syncLabel();show(tab);
 }
 function show(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.dataset.t===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-  ['caisse','journal','z','stock','prix','acces'].forEach(k=>$('#v-'+k).hidden=k!==t);$('#paybar').hidden=t!=='caisse';
+  ['caisse','journal','z','stock','prix','acces','produits'].forEach(k=>$('#v-'+k).hidden=k!==t);if(t==='produits')renderProduits();$('#paybar').hidden=t!=='caisse';
   if(t==='z'){if(!isAdmin()){zStand=stand}subZ()}renderAll()}
-function renderAll(){if(!session)return;renderKeys();renderTicket();if(tab==='journal')renderJournal();if(tab==='z')renderZ();if(tab==='stock'&&!mvEdit)renderStock();if(tab==='prix')renderPrix();if(tab==='acces')renderAcces()}
+function renderAll(){if(!session)return;renderKeys();renderTicket();if(tab==='journal')renderJournal();if(tab==='z')renderZ();if(tab==='stock'&&!mvEdit)renderStock();if(tab==='prix')renderPrix();if(tab==='acces')renderAcces();if(tab==='produits')renderPList()}
 
 /* ---------- caisse ---------- */
 function renderKeys(){
@@ -316,13 +329,14 @@ function renderKeys(){
   const qIn=id=>cart.filter(l=>l.id===id).reduce((n,l)=>n+l.qty,0);
   const key=p=>{const q=qIn(p.id);const c=p.cat;
     if(c==='box')return `<button class="key big" data-add="${esc(p.id)}"><span class="ph"><img src="${pImg(p)}" alt=""><span class="badge">${p.slots}</span></span><span><b>${esc(p.label)}</b><span class="pr">${eur(p.price)} · ${p.slots} cocktails 10 cL au choix</span>${stockTag(p.id,'boîtes')}<span class="dots">${'<i></i>'.repeat(p.slots)}</span></span>${q?`<span class="q">${q}</span>`:''}</button>`;
-    return `<button class="key ${BAR.includes(c)?'glass':''}" data-add="${esc(p.id)}"><span class="ph"><img src="${pImg(p)}" alt="" loading="lazy"></span><span><b>${esc(p.label)}</b><span class="pr">${eur(p.price)}</span>${BAR.includes(c)?'':stockTag(p.id)}</span>${q?`<span class="q">${q}</span>`:''}</button>`};
+    return `<button class="key ${BAR.includes(c)&&!p.custom?'glass':''}" data-add="${esc(p.id)}"><span class="ph"><img src="${pImg(p)}" alt="" loading="lazy"></span><span><b>${esc(p.label)}</b><span class="pr">${eur(p.price)}${p.unite==='kg'?' le kg':''}</span>${BAR.includes(c)||p.custom?'':stockTag(p.id)}</span>${q?`<span class="q">${q}</span>`:''}</button>`};
   const group=c=>{const items=sortCat(cat.filter(p=>p.cat===c));if(!items.length)return'';
-    if(c==='box'||BAR.includes(c))return `<h2>${CAT[c]}</h2><div class="keys ${c==='box'?'boxes':''}">${items.map(key).join('')}</div>`;
+    if(c==='box'||BAR.includes(c)||c in CCATS)return `<h2>${CAT[c]}</h2><div class="keys ${c==='box'?'boxes':''}">${items.map(key).join('')}</div>`;
     const tiers=[...new Set(items.map(p=>p.price))];
     return `<h2>${CAT[c]}</h2>`+tiers.map(t=>`${tiers.length>1?`<div class="sub">à ${eur(t)}</div>`:''}<div class="keys">${items.filter(p=>p.price===t).map(key).join('')}</div>`).join('')};
-  const b=['box','b50','b3l'].map(group).join(''),r=BAR.map(group).join('');
-  $('#keys').innerHTML=b+(b&&r?'<div class="famsep">Bar</div>':'')+r;
+  const b=['box','b50','b3l','patis','sale','autre'].map(group).join(''),r=['verre','vin','pichet','vinb','soft','boisson'].map(group).join('');
+  const add=CUSTOM_STANDS.includes(stand)?`<div class="famsep">Produit pas dans la liste ?</div><div class="keys"><button class="key" data-newprod="1"><span class="ph"><img src="${tile({label:'+',cat:'autre'})}" alt=""></span><span><b>Ajouter un produit</b><span class="pr">Nom, prix, TVA</span></span></button></div>`:'';
+  $('#keys').innerHTML=b+(b&&r?'<div class="famsep">'+(CUSTOM_STANDS.includes(stand)?'Boissons':'Bar')+'</div>':'')+r+add;
 }
 function renderTicket(){
   const n=allToday().filter(s=>s.stand===stand).length+1;
@@ -339,12 +353,29 @@ function renderTicket(){
   ${cart.length?'<button class="link" id="clear">Vider le ticket</button>':''}`;
   $('#pbTot').textContent=eur(t);
 }
+function addWeighed(id,w){
+  const p=byId(id);if(!p||!(w>0))return;const key=id+'|w'+w;const ex=cart.find(l=>l.key===key);
+  if(ex)ex.qty++;else cart.push({key,id,cat:p.cat,label:p.label,qty:1,pu:r2(p.price*w),w,tva:+p.tva,cu:1});
+  renderKeys();renderTicket();
+}
+function openWeight(id){
+  const p=byId(id);
+  $('#layer').innerHTML=`<div class="sheet" id="sh"><div><h3>${esc(p.label)} · ${eur(p.price)} le kg</h3>
+    <label for="wg">Poids en grammes</label><input type="number" id="wg" inputmode="numeric" min="1" step="1" placeholder="ex. 250">
+    <div class="row" style="margin:10px 0">${[100,250,500,1000].map(g=>`<button class="btn" data-g="${g}">${g<1000?g+' g':'1 kg'}</button>`).join('')}</div>
+    <label>Prix</label><div class="big-out" id="wp">0,00 €</div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="wc">Annuler</button><button class="btn fir" id="wo" disabled>Ajouter au ticket</button></div></div></div>`;
+  const upd=()=>{const g=parseFloat($('#wg').value)||0;$('#wp').textContent=eur(r2(p.price*g/1000));$('#wo').disabled=!(g>0)};
+  $('#wg').oninput=upd;$('#wg').focus();
+  $('#sh').onclick=e=>{const b=e.target.closest('[data-g]');if(b){$('#wg').value=b.dataset.g;upd()}if(e.target.id==='sh')close()};
+  $('#wc').onclick=close;$('#wo').onclick=()=>{const g=parseFloat($('#wg').value)||0;if(g>0){addWeighed(id,g/1000);close()}};
+}
 function compact(fl){const m={};fl.forEach(f=>m[f]=(m[f]||0)+1);return Object.entries(m).map(([f,n])=>(n>1?n+'× ':'')+f).join(' · ')}
 function addItem(id,flavors){
   const p=byId(id);if(!p)return;
   const key=id+(flavors?'|'+flavors.join(','):'');
   const ex=cart.find(l=>l.key===key);
-  if(ex)ex.qty++;else cart.push({key,id,cat:p.cat,label:p.label,qty:1,pu:p.price,flavors:flavors||undefined});
+  if(ex)ex.qty++;else cart.push({key,id,cat:p.cat,label:p.label,qty:1,pu:p.price,flavors:flavors||undefined,...(p.custom?{tva:+p.tva,cu:1}:{})});
   renderKeys();renderTicket();
 }
 
@@ -391,7 +422,7 @@ function commit(pay,recu){
   const n=allToday().filter(s=>s.stand===stand).length+1;
   const sale={id:stand+'-'+ts+'-'+Math.random().toString(36).slice(2,6),date:today(),ts,stand,num:n,pay,total:t,recu:recu??null,annulee:false,
     vendeur:isAdmin()?'Gérant':session.vendeur,
-    items:cart.map(l=>({id:l.id,cat:l.cat,label:l.label,qty:l.qty,pu:l.pu,...(l.flavors?{flavors:l.flavors}:{})}))};
+    items:cart.map(l=>({id:l.id,cat:l.cat,label:l.label,qty:l.qty,pu:l.pu,...(l.flavors?{flavors:l.flavors}:{}),...(l.tva!=null?{tva:l.tva}:{}),...(l.cu?{cu:1}:{}),...(l.w?{w:l.w}:{})}))};
   cart=[];renderKeys();renderTicket();
   pending.push(sale);ls.set('pp_pending',pending);flush();renderAll();
   toast(`Vente n° ${n} · ${eur(t)} · ${PAY[pay]}`+(recu!=null&&recu>t?` · rendre ${eur(recu-t)}`:''),()=>cancelSale(sale.id));
@@ -432,19 +463,19 @@ function syncLabel(){
 function agg(sales,f){
   const inF=it=>!f||famOf(it.cat)===f;
   const ok=sales.filter(s=>!s.annulee&&s.items.some(inF));
-  const A={n:ok.length,nx:sales.filter(s=>s.annulee&&s.items.some(inF)).length,ttc:0,ht:0,tva:0,tva20:0,tva10:0,pay:{cb:0,esp:0,chq:0},payN:{cb:0,esp:0,chq:0},prod:{},fl:{},verre:{},box3:0,box6:0,vend:{}};
+  const A={n:ok.length,nx:sales.filter(s=>s.annulee&&s.items.some(inF)).length,ttc:0,ht:0,tva:0,tva20:0,tva10:0,tvaBy:{},pay:{cb:0,esp:0,chq:0},payN:{cb:0,esp:0,chq:0},prod:{},fl:{},verre:{},box3:0,box6:0,vend:{}};
   FLAVORS.forEach(f=>A.fl[f]={b10:0,b50:0,b3l:0});
   ok.forEach(s=>{const its=s.items.filter(inF);const tot=its.reduce((a,it)=>a+it.qty*it.pu,0);
     A.ttc+=tot;A.pay[s.pay]=(A.pay[s.pay]||0)+tot;A.payN[s.pay]=(A.payN[s.pay]||0)+1;
     const v=s.vendeur||'—';A.vend[v]=(A.vend[v]||0)+tot;
-    its.forEach(it=>{const k=fullLabel(it);const t=it.qty*it.pu,tv=lineVat(it);A.tva+=tv;if(rate(it.cat)===0.1)A.tva10+=tv;else A.tva20+=tv;
-      const P=A.prod[k]||(A.prod[k]={label:k,cat:it.cat,qty:0,ca:0,ht:0});P.qty+=it.qty;P.ca+=t;P.ht+=t-tv;
+    its.forEach(it=>{const k=aggLabel(it);const t=it.qty*it.pu,tv=lineVat(it),rt=rateOf(it);A.tva+=tv;if(rt===0.1)A.tva10+=tv;else if(rt===0.2)A.tva20+=tv;A.tvaBy[rt]=(A.tvaBy[rt]||0)+tv;
+      const P=A.prod[k]||(A.prod[k]={label:k,cat:it.cat,r:rt,qty:0,kg:0,ca:0,ht:0});P.qty+=it.qty;if(it.w)P.kg+=it.w*it.qty;P.ca+=t;P.ht+=t-tv;
       const F=f=>A.fl[f]||(A.fl[f]={b10:0,b50:0,b3l:0});
       if(it.cat==='box'){if(it.id==='box6')A.box6+=it.qty;else A.box3+=it.qty;(it.flavors||[]).forEach(f=>F(f).b10+=it.qty)}
       if(it.cat==='b50')F(it.label).b50+=it.qty;
       if(it.cat==='b3l')F(it.label).b3l+=it.qty;
-      if(BAR.includes(it.cat))A.verre[it.label]=(A.verre[it.label]||0)+it.qty})});
-  A.ttc=r2(A.ttc);A.tva=r2(A.tva);A.tva20=r2(A.tva20);A.tva10=r2(A.tva10);A.ht=r2(A.ttc-A.tva);
+      if(BAR.includes(it.cat)&&!it.cu)A.verre[it.label]=(A.verre[it.label]||0)+it.qty})});
+  for(const r in A.tvaBy)A.tvaBy[r]=r2(A.tvaBy[r]);A.ttc=r2(A.ttc);A.tva=r2(A.tva);A.tva20=r2(A.tva20);A.tva10=r2(A.tva10);A.ht=r2(A.ttc-A.tva);
   const sum=k=>Object.values(A.fl).reduce((s,v)=>s+v[k],0);
   A.n10=sum('b10');A.n50=sum('b50');A.n3l=sum('b3l');
   A.nv=Object.values(A.verre).reduce((s,v)=>s+v,0);
@@ -463,6 +494,8 @@ function renderJournal(){
 }
 
 /* ---------- Z / export ---------- */
+const tvaLbl=B=>Object.keys(B.tvaBy).sort((a,b)=>a-b).map(r=>pct(+r)).join(' + ');
+const qtyLbl=p=>p.kg?p.qty+' · '+grams(p.kg):p.qty;
 function zList(){return (zDate===today()?allToday():zSales).filter(s=>zStand==='all'||s.stand===zStand)}
 function renderZ(){
   const sales=zList();const A=agg(sales);
@@ -472,9 +505,9 @@ function renderZ(){
   const adm=isAdmin();
   $('#v-z').innerHTML=`<div class="tools">
     <div><label for="zd">Journée</label><input type="date" id="zd" value="${esc(zDate)}"></div>
-    ${adm?`<div><label>Stand</label><div class="seg" style="background:var(--sagebg)">${[['frejus','Fréjus'],['straph','Saint-Raphaël'],['all','Les deux']].map(([k,v])=>`<button data-zs="${k}" aria-pressed="${zStand===k}" style="color:var(--sage)">${v}</button>`).join('')}</div></div>`:`<div><label>Stand</label><div class="who" style="background:var(--sagebg);color:var(--sage)">${esc(STANDS[stand])}</div></div>`}
+    ${adm?`<div><label>Stand</label><div class="seg" style="background:var(--sagebg)">${[['frejus','Fréjus'],['straph','Saint-Raphaël'],['fnour','Fréjus Nourriture'],['all','Tous']].map(([k,v])=>`<button data-zs="${k}" aria-pressed="${zStand===k}" style="color:var(--sage)">${v}</button>`).join('')}</div></div>`:`<div><label>Stand</label><div class="who" style="background:var(--sagebg);color:var(--sage)">${esc(STANDS[stand])}</div></div>`}
     <div style="flex:1"></div>
-    <button class="btn fir" id="exB">Export Box & bouteilles</button><button class="btn fir" id="exR">Export Bar</button><button class="btn" id="exZ">Clôture complète</button><button class="btn" id="exJ">Détail des ventes</button>
+    ${famsFor(zStand).map(f=>`<button class="btn fir" data-exf="${f}">Export ${FAMS[f]}</button>`).join('')}<button class="btn" id="exZ">Clôture complète</button><button class="btn" id="exJ">Détail des ventes</button>
   </div>
   ${cKey?(Z?`<div class="note ok">Journée clôturée à ${hm(Z.ts)} par ${esc(Z.par||'—')} · ${eur(Z.ttc)} TTC · ${Z.n} tickets${Math.abs(Z.ttc-A.ttc)>0.009||Z.n!==A.n?' — des ventes ont changé depuis : re-clôturez.':''}</div>`:''):''}
   <div class="kpis">
@@ -484,10 +517,10 @@ function renderZ(){
     <div class="kpi"><small>Tickets${A.nx?` (+${A.nx} annulé${A.nx>1?'s':''})`:''}</small><b>${A.n}</b></div>
     <div class="kpi"><small>Panier moyen</small><b>${eur(A.n?A.ttc/A.n:0)}</b></div>
   </div>
-  <div class="cols">${['boutique','bar'].map(f=>{const B=agg(sales,f);const pr=Object.values(B.prod).sort((a,b)=>b.ca-a.ca);return `<div class="panel fam"><h2>${FAMS[f]}</h2>
-    <div class="kpis" style="margin-top:0"><div class="kpi lead"><small>CA TTC</small><b>${eur(B.ttc)}</b></div><div class="kpi"><small>HT</small><b>${eur(B.ht)}</b></div><div class="kpi"><small>TVA${f==='bar'&&B.tva10?' (20 % + 10 %)':' 20 %'}</small><b>${eur(B.tva)}</b></div></div>
+  <div class="cols">${famsFor(zStand).filter(f=>zStand!=='all'||f!=='food'||agg(sales,'food').n).map(f=>{const B=agg(sales,f);const pr=Object.values(B.prod).sort((a,b)=>b.ca-a.ca);return `<div class="panel fam"><h2>${FAMS[f]}</h2>
+    <div class="kpis" style="margin-top:0"><div class="kpi lead"><small>CA TTC</small><b>${eur(B.ttc)}</b></div><div class="kpi"><small>HT</small><b>${eur(B.ht)}</b></div><div class="kpi"><small>TVA${B.n?' ('+tvaLbl(B)+')':''}</small><b>${eur(B.tva)}</b></div></div>
     <table><tbody>${Object.keys(PAY).map(k=>`<tr><td>${PAY[k]}</td><td class="n">${B.payN[k]||0} t.</td><td class="n">${eur(B.pay[k]||0)}</td></tr>`).join('')}</tbody></table>
-    ${pr.length?`<table style="margin-top:10px"><thead><tr><th>Produit</th><th class="n">Qté</th><th class="n">TTC</th></tr></thead><tbody>${pr.map(p=>`<tr><td>${esc(p.label)}</td><td class="n">${p.qty}</td><td class="n">${eur(p.ca)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucune vente.</div>'}
+    ${pr.length?`<table style="margin-top:10px"><thead><tr><th>Produit</th><th class="n">Qté</th><th class="n">TTC</th></tr></thead><tbody>${pr.map(p=>`<tr><td>${esc(p.label)}</td><td class="n">${qtyLbl(p)}</td><td class="n">${eur(p.ca)}</td></tr>`).join('')}</tbody></table>`:'<div class="empty">Aucune vente.</div>'}
     ${f==='boutique'?`<p style="color:var(--mute);font-size:14px">${B.box3} box de 3 + ${B.box6} box de 6 = ${B.n10} petites bouteilles · ${B.n50} bouteilles 50 cL${B.n3l?' · '+B.n3l+' bag-in-box':''}</p>`:''}</div>`}).join('')}</div>
   <div class="cols" style="margin-top:18px">
     <div class="panel"><h2>Encaissements (tout)</h2><div class="scroll"><table><thead><tr><th>Moyen</th><th class="n">Tickets</th><th class="n">Montant</th></tr></thead><tbody>
@@ -502,28 +535,28 @@ function renderZ(){
       <button class="btn pri" id="doZ" style="width:100%;margin-top:14px">${Z?'Re-clôturer la journée':'Clôturer la journée'}</button>`}
       ${Object.keys(A.vend).length?`<h2>Par vendeur</h2><table><tbody>${Object.entries(A.vend).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${eur(v)}</td></tr>`).join('')}</tbody></table>`:''}
     </div>
-    <div class="panel"><h2>Sorties de stock</h2>
+    ${zStand==='fnour'?`<div class="panel"><h2>TVA par taux</h2><table><tbody>${Object.keys(A.tvaBy).sort((a,b)=>a-b).map(r=>`<tr><td>TVA ${pct(+r)}</td><td class="n">${eur(A.tvaBy[r])}</td></tr>`).join('')||'<tr><td>Aucune vente</td><td></td></tr>'}<tr><td><b>Total TVA</b></td><td class="n"><b>${eur(A.tva)}</b></td></tr></tbody></table></div>`:`<div class="panel"><h2>Sorties de stock</h2>
       <div class="kpis" style="margin-top:0"><div class="kpi"><small>Bouteilles 10 cL</small><b>${A.n10}</b></div><div class="kpi"><small>Bouteilles 50 cL</small><b>${A.n50}</b></div><div class="kpi"><small>Bag-in-box 3 L</small><b>${A.n3l}</b></div><div class="kpi"><small>Verres servis</small><b>${A.nv}</b></div></div>
       <div class="scroll"><table><thead><tr><th>Cocktail</th><th class="n">10 cL (box)</th><th class="n">50 cL</th><th class="n">3 L</th></tr></thead><tbody>
       ${FLAVORS.map(f=>`<tr><td><img class="mini" src="${fImg(f)}" alt="">${esc(f)}</td><td class="n">${A.fl[f].b10}</td><td class="n">${A.fl[f].b50}</td><td class="n">${A.fl[f].b3l}</td></tr>`).join('')}
       </tbody></table></div>
       <p style="color:var(--mute);font-size:14px">${A.box3} box de 3 + ${A.box6} box de 6 = ${A.n10} petites bouteilles. ${Object.entries(A.verre).map(([k,v])=>esc(k)+' : '+v).join(' · ')}</p>
-    </div>
+    </div>`}
   </div>
   <div class="panel" style="margin-top:18px"><h2>Ventes par produit</h2>${prods.length?`<div class="scroll"><table><thead><tr><th>Produit</th><th class="n">Qté</th><th class="n">CA TTC</th><th style="width:30%"></th></tr></thead><tbody>
-    ${prods.map(p=>`<tr><td>${esc(p.label)}</td><td class="n">${p.qty}</td><td class="n">${eur(p.ca)}</td><td><div class="bar" style="width:${(p.ca/maxCa*100).toFixed(1)}%"></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucune vente pour cette journée.</div>'}</div>
+    ${prods.map(p=>`<tr><td>${esc(p.label)}</td><td class="n">${qtyLbl(p)}</td><td class="n">${eur(p.ca)}</td><td><div class="bar" style="width:${(p.ca/maxCa*100).toFixed(1)}%"></div></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucune vente pour cette journée.</div>'}</div>
   <div id="exOut"></div>`;
 }
 function csv(rows){return '﻿'+rows.map(r=>r.map(v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')).join('\r\n')}
 function zCsv(f){
-  const A=agg(zList(),f);const k=zDate+'_'+zStand;const C=(zStand!=='all'&&caisseDoc[k])||{};const Z=zStand!=='all'&&clotures[k];const st=zStand==='all'?'Fréjus + Saint-Raphaël':STANDS[zStand];
+  const A=agg(zList(),f);const k=zDate+'_'+zStand;const C=(zStand!=='all'&&caisseDoc[k])||{};const Z=zStand!=='all'&&clotures[k];const st=zStand==='all'?'Tous les stands':STANDS[zStand];
   const R=[['Pompette – Clôture journalière (Z)'+(f?' – '+FAMS[f]:'')],['Date',zDate],['Stand',st],['Clôture',Z?new Date(Z.ts).toLocaleString('fr-FR')+' par '+(Z.par||''):'non clôturée'],['Édité le',new Date().toLocaleString('fr-FR')],[],
-    ['CA TTC',num(A.ttc)],['CA HT',num(A.ht)],['TVA 20 %',num(A.tva20)],...(A.tva10?[['TVA 10 % (softs)',num(A.tva10)]]:[]),['TVA totale',num(A.tva)],['Tickets',A.n],['Tickets annulés',A.nx],[]];
-  if(!f){const P=['boutique','bar'].map(x=>agg(zList(),x));R.push(['Activité','CA TTC','CA HT','TVA','Carte bancaire','Espèces','Chèque'],...['boutique','bar'].map((x,i)=>[FAMS[x],num(P[i].ttc),num(P[i].ht),num(P[i].tva),num(P[i].pay.cb),num(P[i].pay.esp),num(P[i].pay.chq)]),[])}
+    ['CA TTC',num(A.ttc)],['CA HT',num(A.ht)],...Object.keys(A.tvaBy).sort((a,b)=>a-b).map(r=>['TVA '+pct(+r),num(A.tvaBy[r])]),['TVA totale',num(A.tva)],['Tickets',A.n],['Tickets annulés',A.nx],[]];
+  const FF=famsFor(zStand);if(!f){const P=FF.map(x=>agg(zList(),x));R.push(['Activité','CA TTC','CA HT','TVA','Carte bancaire','Espèces','Chèque'],...FF.map((x,i)=>[FAMS[x],num(P[i].ttc),num(P[i].ht),num(P[i].tva),num(P[i].pay.cb),num(P[i].pay.esp),num(P[i].pay.chq)]),[])}
   R.push(['Moyen de paiement','Tickets','Montant TTC'],...Object.keys(PAY).map(p=>[PAY[p],A.payN[p]||0,num(A.pay[p]||0)]),[],
-    ['Produit','Activité','Taux TVA','Quantité','CA TTC','CA HT','TVA'],...Object.values(A.prod).map(p=>[p.label,FAMS[famOf(p.cat)],(rate(p.cat)*100)+' %',p.qty,num(p.ca),num(p.ht),num(p.ca-p.ht)]),[]);
-  if(f!=='bar')R.push(['Cocktail','Bouteilles 10 cL (box)','Bouteilles 50 cL','Bag-in-box 3 L'],...FLAVORS.map(f=>[f,A.fl[f].b10,A.fl[f].b50,A.fl[f].b3l]),['Total',A.n10,A.n50,A.n3l],[],['Box de 3',A.box3],['Box de 6',A.box6],[]);
-  if(f!=='boutique')R.push(['Verres servis','Quantité'],...Object.entries(A.verre).map(([a,b])=>[a,b]),[]);
+    ['Produit','Activité','Taux TVA','Quantité','Poids','CA TTC','CA HT','TVA'],...Object.values(A.prod).map(p=>[p.label,FAMS[famOf(p.cat)],pct(p.r),p.qty,p.kg?grams(p.kg):'',num(p.ca),num(p.ht),num(p.ca-p.ht)]),[]);
+  if((!f||f==='boutique')&&zStand!=='fnour')R.push(['Cocktail','Bouteilles 10 cL (box)','Bouteilles 50 cL','Bag-in-box 3 L'],...FLAVORS.map(f=>[f,A.fl[f].b10,A.fl[f].b50,A.fl[f].b3l]),['Total',A.n10,A.n50,A.n3l],[],['Box de 3',A.box3],['Box de 6',A.box6],[]);
+  if((!f||f==='bar')&&A.nv)R.push(['Verres servis','Quantité'],...Object.entries(A.verre).map(([a,b])=>[a,b]),[]);
   R.push(['Vendeur','CA TTC'],...Object.entries(A.vend).map(([a,b])=>[a,num(b)]));
   if(!f&&zStand!=='all')R.push([],['Fond de caisse',num(+C.fond||0)],['Espèces encaissées',num(A.pay.esp)],['Espèces attendues',num((+C.fond||0)+A.pay.esp)],['Espèces comptées',C.compte!=null&&C.compte!==''?num(+C.compte):''],['Écart',C.compte!=null&&C.compte!==''?num(+C.compte-(+C.fond||0)-A.pay.esp):'']);
   return csv(R);
@@ -531,7 +564,7 @@ function zCsv(f){
 function jCsv(){
   const R=[['Date','Heure','Stand','Ticket','Vendeur','Activité','Produit','Contenance','Cocktails dans la box','Quantité','PU TTC','Total TTC','Taux TVA','Total HT','TVA','Paiement','Statut']];
   zList().sort((a,b)=>a.ts-b.ts).forEach(s=>s.items.forEach(i=>{const t=i.qty*i.pu;
-    const tv=lineVat(i);R.push([s.date,hm(s.ts),STANDS[s.stand],s.num,s.vendeur||'',FAMS[famOf(i.cat)],i.label,i.cat==='b50'?'50 cL':i.cat==='b3l'?'3 L':i.cat==='box'?(i.flavors||[]).length+'×10 cL':'verre',i.flavors?compact(i.flavors):'',i.qty,num(i.pu),num(t),(rate(i.cat)*100)+' %',num(t-tv),num(tv),PAY[s.pay],s.annulee?'Annulée':'Validée'])}));
+    const tv=lineVat(i);R.push([s.date,hm(s.ts),STANDS[s.stand],s.num,s.vendeur||'',FAMS[famOf(i.cat)],i.label,i.w?grams(i.w):i.cu?'pièce':i.cat==='b50'?'50 cL':i.cat==='b3l'?'3 L':i.cat==='box'?(i.flavors||[]).length+'×10 cL':'verre',i.flavors?compact(i.flavors):'',i.qty,num(i.pu),num(t),pct(rateOf(i)),num(t-tv),num(tv),PAY[s.pay],s.annulee?'Annulée':'Validée'])}));
   return csv(R);
 }
 async function exportFile(name,data){
@@ -551,7 +584,7 @@ function saveCaisse(){
 }
 async function doCloture(){
   const k=zDate+'_'+zStand;const A=agg(zList());const C=caisseDoc[k]||{};
-  const Z={date:zDate,stand:zStand,ts:Date.now(),par:isAdmin()?'Gérant':session.vendeur,ttc:A.ttc,ht:A.ht,tva:A.tva,n:A.n,cb:r2(A.pay.cb),esp:r2(A.pay.esp),chq:r2(A.pay.chq),n10:A.n10,n50:A.n50,n3l:A.n3l,verres:A.nv,boutique:agg(zList(),'boutique').ttc,bar:agg(zList(),'bar').ttc,fond:C.fond??null,compte:C.compte??null};
+  const Z={date:zDate,stand:zStand,ts:Date.now(),par:isAdmin()?'Gérant':session.vendeur,ttc:A.ttc,ht:A.ht,tva:A.tva,n:A.n,cb:r2(A.pay.cb),esp:r2(A.pay.esp),chq:r2(A.pay.chq),n10:A.n10,n50:A.n50,n3l:A.n3l,verres:A.nv,boutique:agg(zList(),'boutique').ttc,food:agg(zList(),'food').ttc,bar:agg(zList(),'bar').ttc,fond:C.fond??null,compte:C.compte??null};
   clotures[k]=Z;renderZ();
   if(db)try{await db.doc('clotures/'+k).set(Z);toast('Journée clôturée · pensez à exporter')}catch(e){warn('Clôture non enregistrée, réessayez.')}
 }
@@ -559,13 +592,13 @@ async function doCloture(){
 /* ---------- admin: prix & accès ---------- */
 function renderPrix(){
   const c=catalog();
-  $('#v-prix').innerHTML=`<h2>Prix & produits</h2><p style="color:var(--mute)">Prix TTC, communs aux deux stands. Cochez les produits proposés sur chaque stand. Les vendeurs ne voient pas cet onglet.</p>
+  $('#v-prix').innerHTML=`<h2>Prix & produits</h2><p style="color:var(--mute)">Prix TTC, communs à tous les stands. Cochez les produits proposés sur chaque stand. Les vendeurs ne voient pas cet onglet. Les produits du chalet Fréjus Nourriture se gèrent dans l’onglet « Produits Nourriture ».</p>
   ${['box','b50','b3l',...BAR].map(k=>`<div class="panel" style="margin-bottom:12px"><h2>${CAT[k]}</h2><div class="scroll"><table><thead><tr><th>Produit</th><th class="n">Prix TTC</th>${Object.values(STANDS).map(v=>`<th class="n">${v}</th>`).join('')}</tr></thead><tbody>
   ${sortCat(c.filter(p=>p.cat===k)).map(p=>`<tr><td><img class="mini" src="${pImg(p)}" alt="">${esc(p.label)}</td><td class="n"><input type="number" step="0.10" min="0" inputmode="decimal" data-pr="${esc(p.id)}" value="${p.price.toFixed(2)}" style="width:7em;text-align:right"></td>${Object.keys(STANDS).map(st=>`<td class="n"><input type="checkbox" data-on="${st}|${esc(p.id)}" ${offAt(st,p.id)?'':'checked'} style="width:22px;height:22px" aria-label="${esc(p.label)} à ${STANDS[st]}"></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`).join('')}
   <button class="btn fir" id="savePrix">Enregistrer</button>`;
 }
 async function savePrix(){
-  const prices={},offStand={frejus:{},straph:{}};
+  const prices={},offStand=Object.fromEntries(Object.keys(STANDS).map(k=>[k,{}]));
   document.querySelectorAll('[data-pr]').forEach(i=>{const v=parseFloat(i.value);const d=DEFAULT.find(p=>p.id===i.dataset.pr);if(!isNaN(v)&&v!==d.price)prices[i.dataset.pr]=r2(v)});
   document.querySelectorAll('[data-on]').forEach(i=>{const [st,id]=i.dataset.on.split('|');if(!i.checked)offStand[st][id]=true});
   try{if(!db)throw 0;await db.doc('config/catalogue').set({prices,off:{},offStand});cfg={prices,off:{},offStand};ls.set('pp_cfg',cfg);renderAll();toast('Prix et produits enregistrés')}
@@ -573,7 +606,7 @@ async function savePrix(){
 }
 function renderAcces(){
   $('#v-acces').innerHTML=`<div class="panel" style="max-width:760px"><h2>Codes d’accès</h2>
-  <p style="color:var(--mute)">Chaque stand a son code : avec le code Fréjus, on ne peut encaisser que sur Fréjus, et inversement. Le code gérant ouvre les deux stands, les prix et les exports. Laissez vide pour garder un code inchangé.</p>
+  <p style="color:var(--mute)">Chaque stand a son code : avec le code d’un stand, on ne peut encaisser que sur ce stand. Le code gérant ouvre tous les stands, les prix et les exports. Laissez vide pour garder un code inchangé.</p>
   ${codeForm()}<div class="err" id="cerr"></div><button class="btn fir" id="saveCodes2">Changer les codes</button>
   <p style="color:var(--mute);font-size:14px;margin-top:16px">Changer un code ne déconnecte pas les appareils déjà ouverts : ils restent sur leur stand jusqu’à « Fermer ».</p></div>`;
 }
@@ -599,7 +632,7 @@ function stockOf(st){
   return {S,known:mine.length>0,last:mine.filter(m=>m.type==='livraison').pop(),inv};
 }
 function stockTag(k,unit,used){
-  const st=stockOf(stand);if(!st.known)return'';
+  if(!STOCK_STANDS.includes(stand))return'';const st=stockOf(stand);if(!st.known)return'';
   const v=(st.S[k]??0)-(used||0);
   return `<span class="stk ${v<=LOW(k)?'low':''}">${v<=0?'Rupture':'Stock : '+v+(unit?' '+unit:'')}</span>`;
 }
@@ -614,7 +647,7 @@ function stockTable(st,editType){
 }
 let mvEdit=null;
 function renderStock(){
-  const adm=isAdmin();const list=adm?Object.keys(STANDS):[stand];
+  const adm=isAdmin();const list=adm?STOCK_STANDS:[stand];
   list.forEach(subStock);
   if(adm&&mvEdit){
     const st=mvEdit.stand,ty=mvEdit.type;
@@ -641,8 +674,58 @@ async function saveMvt(){
   catch(e){warn('Enregistrement du stock impossible : connexion absente ou accès insuffisant.')}
 }
 
+/* ---------- produits du chalet ---------- */
+const RATES=[[0.055,'5,5 %'],[0.1,'10 %'],[0.2,'20 %']];
+const defRate=c=>['vinb','pichet','vin'].includes(c)?0.2:0.1;
+let pEdit=null;
+function prodForm(p,inSheet){
+  p=p||{label:'',price:'',cat:'patis',tva:0.1,unite:'piece'};
+  return `<form id="pForm" data-id="${esc(p.id||'')}" data-sheet="${inSheet?1:''}">
+  <h2>${p.id?'Modifier un produit':'Ajouter un produit'}</h2>
+  <div class="row" style="margin-bottom:10px"><div style="flex:2;min-width:12em"><label for="pfL">Nom du produit</label><input type="text" id="pfL" maxlength="40" required value="${esc(p.label)}" placeholder="ex. Crêpe au sucre"></div>
+  <div><label for="pfP">Prix TTC (€)</label><input type="number" id="pfP" step="0.10" min="0" inputmode="decimal" required value="${p.price===''?'':(+p.price).toFixed(2)}"></div></div>
+  <div class="row" style="margin-bottom:10px"><div><label for="pfC">Rayon</label><select id="pfC">${Object.entries(CCATS).map(([k,v])=>`<option value="${k}" ${k===p.cat?'selected':''}>${v}</option>`).join('')}</select></div>
+  <div><label for="pfU">Vendu</label><select id="pfU"><option value="piece" ${p.unite!=='kg'?'selected':''}>à la pièce</option><option value="kg" ${p.unite==='kg'?'selected':''}>au kilo (prix au kg)</option></select></div>
+  <div><label for="pfT">TVA</label><select id="pfT">${RATES.map(([r,l])=>`<option value="${r}" ${Math.abs(r-(+p.tva))<1e-9?'selected':''}>${l}</option>`).join('')}</select></div></div>
+  <p style="color:var(--mute);font-size:14px;margin:4px 0 12px">TVA : 20 % pour l’alcool ; 10 % pour ce qui se mange ou se boit sur place (part de gâteau, soda, eau) ; 5,5 % pour un produit alimentaire emporté (gâteau entier, pain d’épices au kilo).</p>
+  <div class="err" id="pErr"></div>
+  <div class="row"><button type="button" class="btn" id="pCancel">${inSheet||p.id?'Annuler':'Effacer'}</button><button class="btn fir" type="submit">${p.id?'Enregistrer':'Ajouter le produit'}</button></div></form>`;
+}
+function renderProduits(){
+  const st=isAdmin()?PST:stand;
+  $('#v-produits').innerHTML=`<h2>Produits · ${esc(STANDS[st])}</h2><p style="color:var(--mute)">Ajoutez, modifiez ou retirez les produits du chalet. Ils apparaissent aussitôt dans la caisse.</p>
+  <div class="cols"><div class="panel" id="pFormBox">${prodForm(pEdit)}</div><div class="panel" id="pList"></div></div>`;
+  renderPList();
+}
+function renderPList(){
+  const box=$('#pList');if(!box)return;const st=isAdmin()?PST:stand;
+  const L=custOf(st).slice().sort((a,b)=>Object.keys(CCATS).indexOf(a.cat)-Object.keys(CCATS).indexOf(b.cat)||a.label.localeCompare(b.label,'fr'));
+  box.innerHTML=`<h2>${L.length} produit${L.length>1?'s':''}</h2>${L.length?`<div class="scroll"><table><thead><tr><th>Produit</th><th class="n">Prix</th><th class="n">TVA</th><th></th></tr></thead><tbody>
+  ${L.map(p=>`<tr class="${p.actif===false?'x':''}"><td><img class="mini" src="${tile(p)}" alt="">${esc(p.label)}<br><small style="color:var(--mute)">${esc(CCATS[p.cat]||'')}</small></td><td class="n">${eur(+p.price)}${p.unite==='kg'?'/kg':''}</td><td class="n">${pct(+p.tva)}</td>
+  <td style="white-space:nowrap"><button class="link" data-pe="${esc(p.id)}">Modifier</button> · <button class="link" data-pa="${esc(p.id)}">${p.actif===false?'Remettre':'Retirer'}</button></td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Aucun produit.</div>'}`;
+}
+function openProdSheet(){
+  $('#layer').innerHTML=`<div class="sheet" id="sh"><div>${prodForm(null,true)}</div></div>`;$('#pfL').focus();
+  $('#layer').onclick=e=>{if(e.target.id==='sh')close()};
+}
+async function saveProd(form){
+  const st=isAdmin()?(form.dataset.sheet?stand:PST):stand;
+  const label=$('#pfL').value.trim(),price=parseFloat(String($('#pfP').value).replace(',','.'));
+  if(!label||!(price>=0)){$('#pErr').textContent='Indiquez un nom et un prix.';return}
+  const old=form.dataset.id?cprods.find(p=>p.id===form.dataset.id):null;
+  const doc={id:old?old.id:'cp-'+Date.now()+'-'+Math.random().toString(36).slice(2,5),stand:old?old.stand:st,label:label.slice(0,40),price:r2(price),cat:$('#pfC').value,unite:$('#pfU').value,tva:+$('#pfT').value,actif:old?old.actif!==false:true,ts:Date.now(),par:isAdmin()?'Gérant':session.vendeur};
+  try{if(!db)throw 0;await db.collection('produits').doc(doc.id).set(doc);
+    cprods=cprods.filter(p=>p.id!==doc.id).concat(doc);pEdit=null;toast(old?'Produit modifié':'Produit ajouté : '+doc.label);
+    if(form.dataset.sheet){close();renderKeys();if(doc.unite==='kg')openWeight(doc.id);else addItem(doc.id)}else{renderProduits();renderKeys()}}
+  catch(e){$('#pErr').textContent='Enregistrement impossible : vérifiez la connexion.'}
+}
+async function toggleProd(id){
+  const p=cprods.find(x=>x.id===id);if(!p)return;const doc={...p,actif:p.actif===false,ts:Date.now()};
+  try{await db.collection('produits').doc(id).set(doc);cprods=cprods.filter(x=>x.id!==id).concat(doc);renderPList();renderKeys()}catch(e){warn('Modification non enregistrée, réessayez.')}
+}
+
 /* ---------- wiring ---------- */
-document.addEventListener('submit',e=>{if(e.target.id==='lgForm'){e.preventDefault();tryLogin(e.target.dataset.step)}});
+document.addEventListener('submit',e=>{if(e.target.id==='lgForm'){e.preventDefault();tryLogin(e.target.dataset.step)}if(e.target.id==='pForm'){e.preventDefault();saveProd(e.target)}});
 document.addEventListener('click',e=>{
   const lg=e.target.closest('[data-lg]');if(lg){renderLogin(lg.dataset.lg);return}
   if(e.target.id==='lgBack'){renderLogin();return}
@@ -652,7 +735,12 @@ document.addEventListener('click',e=>{
   const tb=e.target.closest('[data-t]');if(tb){show(tb.dataset.t);return}
   const sb=e.target.closest('[data-s]');if(sb&&isAdmin()){stand=sb.dataset.s;zStand=stand;ls.set('pp_stand',stand);subStock(stand);renderShell();return}
   if(e.target.id==='pbGo'){$('#ticket').scrollIntoView({behavior:'smooth'});return}
-  const a=e.target.closest('[data-add]');if(a){const p=byId(a.dataset.add);p.cat==='box'?openBox(p.id):addItem(p.id);return}
+  if(e.target.closest('[data-newprod]')){openProdSheet();return}
+  if(e.target.id==='pCancel'){if($('#pForm').dataset.sheet)close();else{pEdit=null;renderProduits()}return}
+  const pe=e.target.closest('[data-pe]');if(pe){pEdit=cprods.find(x=>x.id===pe.dataset.pe)||null;renderProduits();scrollTo(0,0);return}
+  const pa=e.target.closest('[data-pa]');if(pa){toggleProd(pa.dataset.pa);return}
+  const ef=e.target.closest('[data-exf]');if(ef){const f=ef.dataset.exf;exportFile(`Z_${zDate}_${zStand==='all'?'tous':zStand}_${f}.csv`,zCsv(f));return}
+  const a=e.target.closest('[data-add]');if(a){const p=byId(a.dataset.add);p.cat==='box'?openBox(p.id):p.unite==='kg'?openWeight(p.id):addItem(p.id);return}
   const i=e.target.closest('[data-inc]');if(i){cart[+i.dataset.inc].qty++;renderKeys();renderTicket();return}
   const d=e.target.closest('[data-dec]');if(d){const l=cart[+d.dataset.dec];l.qty--;if(l.qty<=0)cart.splice(+d.dataset.dec,1);renderKeys();renderTicket();return}
   const p=e.target.closest('[data-pay]');if(p){openPay(p.dataset.pay);return}
@@ -662,7 +750,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-xno]')){renderJournal();return}
   const zs=e.target.closest('[data-zs]');if(zs){zStand=zs.dataset.zs;renderZ();return}
   if(e.target.id==='doZ'){doCloture();return}
-  const tag=zStand==='all'?'2stands':zStand;
+  const tag=zStand==='all'?'tous':zStand;
   if(e.target.id==='exZ'){exportFile(`Z_${zDate}_${tag}.csv`,zCsv());return}
   if(e.target.id==='exB'){exportFile(`Z_${zDate}_${tag}_box-bouteilles.csv`,zCsv('boutique'));return}
   if(e.target.id==='exR'){exportFile(`Z_${zDate}_${tag}_bar.csv`,zCsv('bar'));return}
@@ -704,6 +792,7 @@ renderShell();
   db.collection('caisses').onSnapshot(s=>{s.docs.forEach(d=>{caisseDoc[d.id]=d.data()});if(tab==='z'&&!keepInputs())renderZ()},()=>{});
   db.collection('clotures').onSnapshot(s=>{s.docs.forEach(d=>{clotures[d.id]=d.data()});if(tab==='z'&&!keepInputs())renderZ();else renderTicket()},()=>{});
   db.collection('stockmvts').onSnapshot(s=>{mvts=s.docs.map(d=>d.data());renderAll()},()=>{});
+  db.collection('produits').onSnapshot(s=>{cprods=s.docs.map(d=>d.data());if(session){renderKeys();if(tab==='produits')renderPList()}},()=>{});
   subStock(stand);
   flush();
 })();
