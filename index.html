@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png"><link rel="icon" href="img/icon-192.png">
 <meta name="robots" content="noindex">
 <style>*,*::before,*::after{box-sizing:border-box}</style>
-<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796308539"></script>
+<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796309216"></script>
 </head><body><title>Caisse Pompette Noël</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -485,12 +485,15 @@ function openMail(id){
     <label for="mlTo">E-mail du client</label><input type="text" id="mlTo" inputmode="email" autocomplete="off" placeholder="client@exemple.fr">
     <div class="err" id="mlErr"></div>
     <textarea readonly id="mlTxt" style="width:100%;height:220px;font:13px/1.45 ui-monospace,Menlo,monospace;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit"></textarea>
-    <p style="color:var(--mute);font-size:14px;margin:6px 0 10px">« Ouvrir dans Mail » prépare le message dans l’application mail de l’appareil : il reste à appuyer sur Envoyer. Si rien ne s’ouvre, copiez le ticket et collez-le dans un e-mail.</p>
-    <div class="row"><button class="btn" id="mlClose">Fermer</button><button class="btn" id="mlCopy">Copier le ticket</button><a class="btn fir" id="mlGo" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Ouvrir dans Mail</a></div></div></div>`;
+    <p style="color:var(--mute);font-size:14px;margin:6px 0 10px">${window.caisseMail?'« Envoyer le ticket » l’envoie directement depuis l’adresse Pompette. ':''}« Ouvrir dans Mail » prépare le message dans l’application mail de l’appareil : il reste à appuyer sur Envoyer. Si rien ne s’ouvre, copiez le ticket et collez-le dans un e-mail.</p>
+    ${window.caisseMail?'<div class="row" style="margin-bottom:8px"><button class="btn fir" id="mlAuto" style="flex:1">Envoyer le ticket</button></div>':''}<div class="row"><button class="btn" id="mlClose">Fermer</button><button class="btn" id="mlCopy">Copier le ticket</button><a class="btn ${window.caisseMail?'':'fir'}" id="mlGo" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Ouvrir dans Mail</a></div></div></div>`;
   $('#mlTxt').value=txt;
   const upd=()=>{const to=$('#mlTo').value.trim();$('#mlGo').href='mailto:'+encodeURIComponent(to).replace(/%40/g,'@')+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(txt)};
   $('#mlTo').oninput=()=>{$('#mlErr').textContent='';upd()};upd();$('#mlTo').focus();
   $('#mlGo').onclick=e=>{const to=$('#mlTo').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){e.preventDefault();$('#mlErr').textContent='Adresse e-mail incomplète.';return}setTimeout(close,400)};
+  if($('#mlAuto'))$('#mlAuto').onclick=async()=>{const to=$('#mlTo').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){$('#mlErr').textContent='Adresse e-mail incomplète.';return}
+    const b=$('#mlAuto');b.disabled=true;b.textContent='Envoi…';const r=await window.caisseMail(s.id,to);
+    if(r.ok){close();toast('Ticket envoyé à '+to)}else{b.disabled=false;b.textContent='Envoyer le ticket';$('#mlErr').textContent=r.error+' Vous pouvez aussi utiliser « Ouvrir dans Mail ».'}};
   $('#mlCopy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Ticket copié')}catch(_){$('#mlTxt').select()}};
   $('#mlClose').onclick=close;
   $('#layer').onclick=e=>{if(e.target.id==='sh')close()};

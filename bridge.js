@@ -50,6 +50,8 @@
   const downloads={async save({filename,data}){const b=data instanceof Blob?data:new Blob([data],{type:/\.csv$/i.test(filename)?'text/csv;charset=utf-8':'application/octet-stream'});
     const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}};
   const user={async isOwner(){return false},async id(){return null}};
+  window.caisseMail=async(saleId,to)=>{try{const r=await fetch(CFG.url+'/functions/v1/caisse-mail',{method:'POST',headers:{'apikey':CFG.anon,'Authorization':'Bearer '+CFG.anon,'Content-Type':'application/json'},body:JSON.stringify({token:get(),saleId,to})});
+    const j=await r.json().catch(()=>({}));return r.ok&&j.ok?{ok:true}:{error:j.error||('Erreur '+r.status)}}catch(e){return {error:'Pas de connexion internet.'}}};
   window.claude={use:async n=>n==='db'?db:n==='downloads'?downloads:n==='user'?user:null};
   if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 })();
