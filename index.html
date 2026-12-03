@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png"><link rel="icon" href="img/icon-192.png">
 <meta name="robots" content="noindex">
 <style>*,*::before,*::after{box-sizing:border-box}</style>
-<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796310018"></script>
+<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796316641"></script>
 </head><body><title>Caisse Pompette Noël</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -255,7 +255,7 @@ let cprods=[];
 const isAdmin=()=>session?.role==='admin';
 
 const offAt=(st,id)=>{if(cfg.offStand&&cfg.offStand[st])return !!cfg.offStand[st][id];if(DEF_OFF[st]===null)return true;return !!DEF_OFF[st]?.[id]||!!cfg.off?.[id]};
-const custOf=st=>cprods.filter(p=>p.stand===st);
+const custOf=st=>cprods.filter(p=>p.stand===st).sort((a,b)=>((a.ord??999)-(b.ord??999))||String(a.label).localeCompare(String(b.label),'fr'));
 const catalog=()=>DEFAULT.map(p=>({...p,price:cfg.prices?.[p.id]??p.price,off:offAt(stand,p.id)})).concat(custOf(stand).map(p=>({...p,price:+p.price,custom:true,off:p.actif===false})));
 const lineVat=(l,st)=>{const t=l.qty*l.pu;return t-t/(1+rateOf(l,st))};
 const byId=id=>catalog().find(p=>p.id===id);
