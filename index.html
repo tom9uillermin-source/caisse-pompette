@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png"><link rel="icon" href="img/icon-192.png">
 <meta name="robots" content="noindex">
 <style>*,*::before,*::after{box-sizing:border-box}</style>
-<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796305446"></script>
+<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796308131"></script>
 </head><body><title>Caisse Pompette Noël</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -116,7 +116,7 @@ h2:first-child{margin-top:0}
 label{font-size:14px;color:var(--mute);display:block;margin-bottom:4px}
 input[type=number],input[type=date],input[type=text],input[type=password],select{width:100%;color:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
 .big-out{font:500 34px 'Bodoni Moda',Didot,serif;font-variant-numeric:lining-nums}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;z-index:30;max-width:calc(100% - 32px)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:12px;display:flex;gap:14px;align-items:center;z-index:30;max-width:calc(100% - 32px);flex-wrap:wrap}
 .toast button{background:none;border:0;color:var(--bg);text-decoration:underline;font-weight:600}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin:12px 0 6px}
 .kpi{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
@@ -425,7 +425,7 @@ function commit(pay,recu){
     items:cart.map(l=>({id:l.id,cat:l.cat,label:l.label,qty:l.qty,pu:l.pu,...(l.flavors?{flavors:l.flavors}:{}),...(l.tva!=null?{tva:l.tva}:{}),...(l.cu?{cu:1}:{}),...(l.w?{w:l.w}:{})}))};
   cart=[];renderKeys();renderTicket();
   pending.push(sale);ls.set('pp_pending',pending);flush();renderAll();
-  toast(`Vente n° ${n} · ${eur(t)} · ${PAY[pay]}`+(recu!=null&&recu>t?` · rendre ${eur(recu-t)}`:''),()=>cancelSale(sale.id));
+  lastSale=sale;toast(`Vente n° ${n} · ${eur(t)} · ${PAY[pay]}`+(recu!=null&&recu>t?` · rendre ${eur(recu-t)}`:''),()=>cancelSale(sale.id),()=>openMail(sale.id));
 }
 let flushing=false;
 async function flush(){
@@ -445,12 +445,52 @@ async function cancelSale(id){
   try{await db.collection('ventes').doc(id).update({annulee:true,annuleeTs:Date.now()})}catch(e){warn('Annulation non enregistrée, réessayez.')}
 }
 let toastT;
-function toast(msg,undo){
+function toast(msg,undo,mail){
   clearTimeout(toastT);
-  const d=document.createElement('div');d.className='toast';d.innerHTML=`<span></span>${undo?'<button>Annuler la vente</button>':''}`;d.firstChild.textContent=msg;
+  const d=document.createElement('div');d.className='toast';d.innerHTML=`<span></span>${mail?'<button data-tm>Ticket par e-mail</button>':''}${undo?'<button data-tu>Annuler la vente</button>':''}`;d.firstChild.textContent=msg;
   document.querySelectorAll('.toast').forEach(x=>x.remove());document.body.appendChild(d);
-  if(undo)d.querySelector('button').onclick=()=>{undo();d.remove()};
-  toastT=setTimeout(()=>d.remove(),8000);
+  if(undo)d.querySelector('[data-tu]').onclick=()=>{undo();d.remove()};
+  if(mail)d.querySelector('[data-tm]').onclick=()=>{mail();d.remove()};
+  toastT=setTimeout(()=>d.remove(),mail?12000:8000);
+}
+/* ---------- ticket par e-mail ---------- */
+const SOC={nom:'Pompette Cocktails',raison:'SARL Carlemin',adr:'57 avenue Archimède, 83700 Saint-Raphaël',siret:'909 716 037',tva:'FR64909716037',web:'pompettecocktails.com'};
+let lastSale=null;
+const findSale=id=>allToday().find(s=>s.id===id)||zSales.find(s=>s.id===id)||(lastSale&&lastSale.id===id?lastSale:null);
+function ticketText(s){
+  const d=new Date(s.ts);const L=[];const sep='--------------------------------';
+  L.push(SOC.nom.toUpperCase(),SOC.raison+' · '+SOC.adr,'SIRET '+SOC.siret+' · TVA '+SOC.tva,'',
+    'Marché de Noël · '+(STANDS[s.stand]||s.stand),'Ticket n° '+s.num+' du '+d.toLocaleDateString('fr-FR')+' à '+hm(s.ts),'Vendeur : '+(s.vendeur||'—'));
+  if(s.annulee)L.push('*** TICKET ANNULÉ ***');
+  L.push(sep);
+  const tv={};let tot=0;
+  s.items.forEach(i=>{const t=r2(i.qty*i.pu);tot+=t;const r=rateOf(i);tv[r]=(tv[r]||0)+lineVat(i);
+    L.push(i.qty+' × '+fullLabel(i)+' : '+eur(t));
+    if(i.flavors)L.push('    '+compact(i.flavors));
+    if(i.qty>1)L.push('    ('+eur(i.pu)+' l’unité)')});
+  tot=r2(tot);const tva=Object.values(tv).reduce((a,b)=>a+b,0);
+  L.push(sep,'TOTAL TTC : '+eur(tot));
+  Object.keys(tv).sort((a,b)=>a-b).forEach(r=>L.push('dont TVA '+pct(+r)+' : '+eur(tv[r])));
+  L.push('Total HT : '+eur(tot-tva),'Payé par : '+(PAY[s.pay]||s.pay)+(s.pay==='esp'&&s.recu!=null&&s.recu>tot?' (reçu '+eur(s.recu)+', rendu '+eur(s.recu-tot)+')':''),'',
+    'Merci de votre visite.',SOC.web);
+  return L.join('\n');
+}
+function openMail(id){
+  const s=findSale(id);if(!s){toast('Ticket introuvable');return}
+  const txt=ticketText(s);const subj='Votre ticket Pompette n° '+s.num+' du '+new Date(s.ts).toLocaleDateString('fr-FR');
+  $('#layer').innerHTML=`<div class="sheet" id="sh"><div><h3>Envoyer le ticket n° ${s.num} · ${eur(s.total)}</h3>
+    <label for="mlTo">E-mail du client</label><input type="text" id="mlTo" inputmode="email" autocomplete="off" placeholder="client@exemple.fr">
+    <div class="err" id="mlErr"></div>
+    <textarea readonly id="mlTxt" style="width:100%;height:220px;font:13px/1.45 ui-monospace,Menlo,monospace;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit"></textarea>
+    <p style="color:var(--mute);font-size:14px;margin:6px 0 10px">« Ouvrir dans Mail » prépare le message dans l’application mail de l’appareil : il reste à appuyer sur Envoyer. Si rien ne s’ouvre, copiez le ticket et collez-le dans un e-mail.</p>
+    <div class="row"><button class="btn" id="mlClose">Fermer</button><button class="btn" id="mlCopy">Copier le ticket</button><a class="btn fir" id="mlGo" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Ouvrir dans Mail</a></div></div></div>`;
+  $('#mlTxt').value=txt;
+  const upd=()=>{const to=$('#mlTo').value.trim();$('#mlGo').href='mailto:'+encodeURIComponent(to).replace(/%40/g,'@')+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(txt)};
+  $('#mlTo').oninput=()=>{$('#mlErr').textContent='';upd()};upd();$('#mlTo').focus();
+  $('#mlGo').onclick=e=>{const to=$('#mlTo').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)){e.preventDefault();$('#mlErr').textContent='Adresse e-mail incomplète.';return}setTimeout(close,400)};
+  $('#mlCopy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Ticket copié')}catch(_){$('#mlTxt').select()}};
+  $('#mlClose').onclick=close;
+  $('#layer').onclick=e=>{if(e.target.id==='sh')close()};
 }
 function warn(m){$('#warn').textContent=m;$('#warn').hidden=!m}
 function syncLabel(){
@@ -490,7 +530,7 @@ function renderJournal(){
   <div class="kpis"><div class="kpi lead"><small>Chiffre d’affaires TTC</small><b>${eur(A.ttc)}</b></div><div class="kpi"><small>Tickets</small><b>${A.n}</b></div><div class="kpi"><small>Carte</small><b>${eur(A.pay.cb)}</b></div><div class="kpi"><small>Espèces</small><b>${eur(A.pay.esp)}</b></div></div>
   ${list.length?`<div class="panel scroll"><table><thead><tr><th>N°</th><th>Heure</th><th>Détail</th><th>Vendeur</th><th>Paiement</th><th class="n">Total</th><th></th></tr></thead><tbody>
   ${list.map(s=>`<tr class="${s.annulee?'x':''}"><td>${s.num}</td><td>${hm(s.ts)}</td><td>${s.items.map(i=>esc(i.qty+'× '+fullLabel(i)+(i.flavors?' ('+compact(i.flavors)+')':''))).join('<br>')}</td><td>${esc(s.vendeur||'—')}</td><td>${PAY[s.pay]||esc(s.pay)}${pending.some(p=>p.id===s.id)?' <span class="pill r">à envoyer</span>':''}</td><td class="n">${eur(s.total)}</td>
-  <td>${s.annulee?'<span class="pill r">annulée</span>':`<button class="link" data-x="${esc(s.id)}">Annuler</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="panel empty">Aucune vente encore aujourd’hui sur ce stand.</div>'}`;
+  <td style="white-space:nowrap"><button class="link" data-ml="${esc(s.id)}">E-mail</button> · ${s.annulee?'<span class="pill r">annulée</span>':`<button class="link" data-x="${esc(s.id)}">Annuler</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="panel empty">Aucune vente encore aujourd’hui sur ce stand.</div>'}`;
 }
 
 /* ---------- Z / export ---------- */
@@ -736,6 +776,7 @@ document.addEventListener('click',e=>{
   const sb=e.target.closest('[data-s]');if(sb&&isAdmin()){stand=sb.dataset.s;zStand=stand;ls.set('pp_stand',stand);subStock(stand);renderShell();return}
   if(e.target.id==='pbGo'){$('#ticket').scrollIntoView({behavior:'smooth'});return}
   if(e.target.closest('[data-newprod]')){openProdSheet();return}
+  const ml=e.target.closest('[data-ml]');if(ml){openMail(ml.dataset.ml);return}
   if(e.target.id==='pCancel'){if($('#pForm').dataset.sheet)close();else{pEdit=null;renderProduits()}return}
   const pe=e.target.closest('[data-pe]');if(pe){pEdit=cprods.find(x=>x.id===pe.dataset.pe)||null;renderProduits();scrollTo(0,0);return}
   const pa=e.target.closest('[data-pa]');if(pa){toggleProd(pa.dataset.pa);return}
