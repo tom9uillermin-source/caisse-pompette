@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png"><link rel="icon" href="img/icon-192.png">
 <meta name="robots" content="noindex">
 <style>*,*::before,*::after{box-sizing:border-box}</style>
-<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796408398"></script>
+<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796410338"></script>
 </head><body><title>Caisse Pompette Noël</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -200,6 +200,7 @@ const DEFAULT=[
   {id:'box6',cat:'box',label:'Box de 6',price:45,slots:6},
   {id:'mule',cat:'verre',label:'Verre Moscow Mule',price:9},
   {id:'mojito',cat:'verre',label:'Verre Mojito',price:9},
+  {id:'garden',cat:'verre',label:'Verre Garden Smash',price:9},
   {id:'spritz',cat:'verre',label:'Verre Spritz',price:9},
   {id:'blanc',cat:'vin',label:'Verre de vin blanc',price:5},
   {id:'rose',cat:'vin',label:'Verre de vin rosé',price:5},
@@ -220,7 +221,7 @@ const FREE=['frejus','fnour'];const isFree=st=>FREE.includes(st);const MENTION='
 const rateOf=(i,st)=>isFree(st)?0:i.tva!=null?+i.tva:rate(i.cat);
 const pct=r=>(Math.round(r*1000)/10).toString().replace('.',',')+' %';
 const famsFor=st=>st==='fnour'?['food','bar']:st==='all'?['boutique','food','bar']:['boutique','bar'];
-const DEF_OFF={frejus:Object.fromEntries(['b3l_negroni','b3l_oldfashioned','b3l_maitai','b3l_santamuerte','b3l_lilywang','b3l_cloverclub','b3l_cristalcolada','b3l_rosemaryjane','b3l_amarettosour','b3l_tommysmargarita'].map(k=>[k,true])),straph:{spritz:true,blanc:true,rose:true,rouge:true,soft:true},fnour:null};
+const DEF_OFF={frejus:Object.fromEntries(['b3l_negroni','b3l_oldfashioned','b3l_maitai','b3l_santamuerte','b3l_lilywang','b3l_cloverclub','b3l_cristalcolada','b3l_rosemaryjane','b3l_amarettosour','b3l_tommysmargarita'].map(k=>[k,true])),straph:{spritz:true,garden:true,blanc:true,rose:true,rouge:true,soft:true},fnour:null};
 const PAY={cb:'Carte bancaire',esp:'Espèces',chq:'Chèque'};
 const VAT=0.2;
 const fImg=f=>'img/b10-'+slug(f)+'.jpg';
