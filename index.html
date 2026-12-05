@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png"><link rel="icon" href="img/icon-192.png">
 <meta name="robots" content="noindex">
 <style>*,*::before,*::after{box-sizing:border-box}</style>
-<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796459664"></script>
+<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796465596"></script>
 </head><body><title>Caisse Pompette Noël</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -429,7 +429,7 @@ function commit(pay,recu){
     items:cart.map(l=>({id:l.id,cat:l.cat,label:l.label,qty:l.qty,pu:l.pu,...(l.flavors?{flavors:l.flavors}:{}),...(l.tva!=null?{tva:l.tva}:{}),...(l.cu?{cu:1}:{}),...(l.w?{w:l.w}:{})}))};
   cart=[];renderKeys();renderTicket();
   pending.push(sale);ls.set('pp_pending',pending);flush();renderAll();
-  lastSale=sale;toast(`Vente n° ${n} · ${eur(t)} · ${PAY[pay]}`+(recu!=null&&recu>t?` · rendre ${eur(recu-t)}`:''),()=>cancelSale(sale.id),()=>openMail(sale.id));
+  lastSale=sale;toast(`Vente n° ${n} · ${eur(t)} · ${PAY[pay]}`+(recu!=null&&recu>t?` · rendre ${eur(recu-t)}`:''),()=>cancelSale(sale.id),()=>openMail(sale.id),()=>openQR(sale.id));
 }
 let flushing=false;
 async function flush(){
@@ -449,13 +449,14 @@ async function cancelSale(id){
   try{await db.collection('ventes').doc(id).update({annulee:true,annuleeTs:Date.now()})}catch(e){warn('Annulation non enregistrée, réessayez.')}
 }
 let toastT;
-function toast(msg,undo,mail){
+function toast(msg,undo,mail,qr){
   clearTimeout(toastT);
-  const d=document.createElement('div');d.className='toast';d.innerHTML=`<span></span>${mail?'<button data-tm>Ticket par e-mail</button>':''}${undo?'<button data-tu>Annuler la vente</button>':''}`;d.firstChild.textContent=msg;
+  const d=document.createElement('div');d.className='toast';d.innerHTML=`<span></span>${qr?'<button data-tq>Ticket QR code</button>':''}${mail?'<button data-tm>Ticket par e-mail</button>':''}${undo?'<button data-tu>Annuler la vente</button>':''}`;d.firstChild.textContent=msg;
   document.querySelectorAll('.toast').forEach(x=>x.remove());document.body.appendChild(d);
   if(undo)d.querySelector('[data-tu]').onclick=()=>{undo();d.remove()};
   if(mail)d.querySelector('[data-tm]').onclick=()=>{mail();d.remove()};
-  toastT=setTimeout(()=>d.remove(),mail?12000:8000);
+  if(qr)d.querySelector('[data-tq]').onclick=()=>{qr();d.remove()};
+  toastT=setTimeout(()=>d.remove(),mail?15000:8000);
 }
 /* ---------- ticket par e-mail ---------- */
 const SOC_P={nom:'Pompette Cocktails',lignes:['SARL Carlemin · 57 avenue Archimède, 83700 Saint-Raphaël','SIRET 909 716 037 · TVA FR64909716037'],web:'pompettecocktails.com'};
@@ -489,7 +490,7 @@ function openMail(id){
     <div class="err" id="mlErr"></div>
     <textarea readonly id="mlTxt" style="width:100%;height:220px;font:13px/1.45 ui-monospace,Menlo,monospace;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit"></textarea>
     <p style="color:var(--mute);font-size:14px;margin:6px 0 10px">${window.caisseMail?'« Envoyer le ticket » l’envoie directement depuis l’adresse Pompette. ':''}« Ouvrir dans Mail » prépare le message dans l’application mail de l’appareil : il reste à appuyer sur Envoyer. Si rien ne s’ouvre, copiez le ticket et collez-le dans un e-mail.</p>
-    ${window.caisseMail?'<div class="row" style="margin-bottom:8px"><button class="btn fir" id="mlAuto" style="flex:1">Envoyer le ticket</button></div>':''}<div class="row"><button class="btn" id="mlClose">Fermer</button><button class="btn" id="mlCopy">Copier le ticket</button><a class="btn ${window.caisseMail?'':'fir'}" id="mlGo" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Ouvrir dans Mail</a></div></div></div>`;
+    ${window.caisseMail?'<div class="row" style="margin-bottom:8px"><button class="btn fir" id="mlAuto" style="flex:1">Envoyer le ticket</button></div>':''}<div class="row"><button class="btn" id="mlClose">Fermer</button><button class="btn" id="mlCopy">Copier le ticket</button><button class="btn" id="mlQr">QR code</button><a class="btn ${window.caisseMail?'':'fir'}" id="mlGo" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Ouvrir dans Mail</a></div></div></div>`;
   $('#mlTxt').value=txt;
   const upd=()=>{const to=$('#mlTo').value.trim();$('#mlGo').href='mailto:'+encodeURIComponent(to).replace(/%40/g,'@')+'?subject='+encodeURIComponent(subj)+'&body='+encodeURIComponent(txt)};
   $('#mlTo').oninput=()=>{$('#mlErr').textContent='';upd()};upd();$('#mlTo').focus();
@@ -498,7 +499,76 @@ function openMail(id){
     const b=$('#mlAuto');b.disabled=true;b.textContent='Envoi…';const r=await window.caisseMail(s.id,to);
     if(r.ok){close();toast('Ticket envoyé à '+to)}else{b.disabled=false;b.textContent='Envoyer le ticket';$('#mlErr').textContent=r.error+' Vous pouvez aussi utiliser « Ouvrir dans Mail ».'}};
   $('#mlCopy').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Ticket copié')}catch(_){$('#mlTxt').select()}};
-  $('#mlClose').onclick=close;
+  $('#mlClose').onclick=close;$('#mlQr').onclick=()=>openQR(s.id);
+  $('#layer').onclick=e=>{if(e.target.id==='sh')close()};
+}
+/* QR code (mode octet, correction M) — version minimale, sans dépendance */
+const QR=(()=>{
+const ECC=[-1,10,16,26,18,24,16,18,22,22,26,30,22,22,24,24,28,28,26,26,26,26,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28,28];
+const BLK=[-1,1,1,1,2,2,4,4,4,5,5,5,8,9,9,10,10,11,13,14,16,17,17,18,20,21,23,25,26,28,29,31,33,35,37,38,40,43,45,47,49];
+const raw=v=>{let r=(16*v+128)*v+64;if(v>=2){const n=Math.floor(v/7)+2;r-=(25*n-10)*n-55;if(v>=7)r-=36}return r};
+const dataCw=v=>Math.floor(raw(v)/8)-ECC[v]*BLK[v];
+const mul=(x,y)=>{let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x}return z};
+const divisor=d=>{const r=new Array(d).fill(0);r[d-1]=1;let root=1;for(let i=0;i<d;i++){for(let j=0;j<d;j++){r[j]=mul(r[j],root);if(j+1<d)r[j]^=r[j+1]}root=mul(root,2)}return r};
+const rem=(data,dv)=>{const r=new Array(dv.length).fill(0);for(const b of data){const f=b^r.shift();r.push(0);dv.forEach((c,i)=>r[i]^=mul(c,f))}return r};
+const alignPos=v=>{if(v===1)return[];const n=Math.floor(v/7)+2,size=v*4+17;const step=v===32?26:Math.ceil((v*4+4)/(n*2-2))*2;const r=[6];for(let p=size-7;r.length<n;p-=step)r.splice(1,0,p);return r};
+function encode(text){
+  const bytes=Array.from(new TextEncoder().encode(text));
+  let v=1;for(;v<=40;v++){const cc=v<10?8:16;if(4+cc+bytes.length*8<=dataCw(v)*8)break}
+  if(v>40)throw new Error('Ticket trop long pour un QR code');
+  const cap=dataCw(v)*8,bits=[];const put=(val,n)=>{for(let i=n-1;i>=0;i--)bits.push((val>>>i)&1)};
+  put(4,4);put(bytes.length,v<10?8:16);bytes.forEach(b=>put(b,8));
+  put(0,Math.min(4,cap-bits.length));while(bits.length%8)bits.push(0);
+  for(let p=0xEC;bits.length<cap;p^=0xEC^0x11)put(p,8);
+  const data=[];for(let i=0;i<bits.length;i+=8)data.push(bits.slice(i,i+8).reduce((a,b)=>a<<1|b,0));
+  /* blocs + correction */
+  const nb=BLK[v],el=ECC[v],rc=Math.floor(raw(v)/8),ns=nb-rc%nb,sl=Math.floor(rc/nb),dv=divisor(el),blocks=[];
+  for(let i=0,k=0;i<nb;i++){const d=data.slice(k,k+sl-el+(i<ns?0:1));k+=d.length;const e=rem(d,dv);if(i<ns)d.push(0);blocks.push(d.concat(e))}
+  const cw=[];for(let i=0;i<blocks[0].length;i++)for(let j=0;j<nb;j++)if(i!==sl-el||j>=ns)cw.push(blocks[j][i]);
+  /* matrice */
+  const size=v*4+17,M=[...Array(size)].map(()=>new Array(size).fill(false)),F=[...Array(size)].map(()=>new Array(size).fill(false));
+  const set=(x,y,d)=>{M[y][x]=d;F[y][x]=true};
+  for(let i=0;i<size;i++){set(6,i,i%2===0);set(i,6,i%2===0)}
+  const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=size||y>=size)continue;const d=Math.max(Math.abs(dx),Math.abs(dy));set(x,y,d!==2&&d!==4)}};
+  finder(3,3);finder(size-4,3);finder(3,size-4);
+  const ap=alignPos(v),na=ap.length;
+  for(let i=0;i<na;i++)for(let j=0;j<na;j++){if(i===0&&j===0||i===0&&j===na-1||i===na-1&&j===0)continue;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(ap[i]+dx,ap[j]+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1)}
+  const fmt=mask=>{const d=0<<3|mask;let r=d;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const b=(d<<10|r)^0x5412,g=i=>((b>>>i)&1)===1;
+    for(let i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(let i=9;i<15;i++)set(14-i,8,g(i));
+    for(let i=0;i<8;i++)set(size-1-i,8,g(i));for(let i=8;i<15;i++)set(8,size-15+i,g(i));set(8,size-8,true)};
+  fmt(0);
+  if(v>=7){let r=v;for(let i=0;i<12;i++)r=(r<<1)^((r>>>11)*0x1F25);const b=v<<12|r;for(let i=0;i<18;i++){const bit=((b>>>i)&1)===1,a=size-11+i%3,c=Math.floor(i/3);set(a,c,bit);set(c,a,bit)}}
+  let i=0;for(let right=size-1;right>=1;right-=2){if(right===6)right=5;for(let vert=0;vert<size;vert++)for(let j=0;j<2;j++){const x=right-j,up=((right+1)&2)===0,y=up?size-1-vert:vert;if(!F[y][x]&&i<cw.length*8){M[y][x]=((cw[i>>>3]>>>(7-(i&7)))&1)===1;i++}}}
+  const MASKS=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+  const apply=m=>{for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(!F[y][x]&&MASKS[m](x,y))M[y][x]=!M[y][x]};
+  const penalty=()=>{let p=0,dark=0;
+    for(let k=0;k<2;k++)for(let a=0;a<size;a++){let run=1;for(let b=1;b<size;b++){const c=k?M[b][a]:M[a][b],pc=k?M[b-1][a]:M[a][b-1];if(c===pc){run++;if(run===5)p+=3;else if(run>5)p++}else run=1}}
+    for(let y=0;y<size-1;y++)for(let x=0;x<size-1;x++){const c=M[y][x];if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1])p+=3}
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++)if(M[y][x])dark++;
+    return p+Math.floor(Math.abs(dark*20-size*size*10)/(size*size))*10};
+  let best=0,bp=Infinity;for(let m=0;m<8;m++){apply(m);fmt(m);const p=penalty();if(p<bp){bp=p;best=m}apply(m)}
+  apply(best);fmt(best);
+  return{size,version:v,dark:(x,y)=>M[y][x]};
+}
+function svg(text,border=4){const q=encode(text),n=q.size+border*2;let d='';for(let y=0;y<q.size;y++)for(let x=0;x<q.size;x++)if(q.dark(x,y))d+=`M${x+border},${y+border}h1v1h-1z`;
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" style="display:block;width:100%;height:auto;background:#fff"><path d="${d}" fill="#000"/></svg>`}
+return{encode,svg};
+})();
+
+/* ---------- ticket par QR code ---------- */
+const TICKET_URL='https://tom9uillermin-source.github.io/caisse-pompette/ticket.html';
+const b64u=u=>{let b='';for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')};
+async function ticketLink(s){const u=new TextEncoder().encode(ticketText(s));let best='b'+b64u(u);
+  if(best.length>600&&window.CompressionStream){try{const z=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer());const c='z'+b64u(z);if(c.length<best.length*0.85)best=c}catch(_){}}
+  return TICKET_URL+'#'+best}
+async function openQR(id){
+  const s=findSale(id);if(!s){toast('Ticket introuvable');return}
+  let url,code;try{url=await ticketLink(s);code=QR.svg(url)}catch(e){toast('QR code impossible : '+(e.message||e));return}
+  $('#layer').innerHTML=`<div class="sheet" id="sh"><div style="text-align:center"><h3>Ticket n° ${s.num} · ${eur(s.total)}</h3>
+    <div style="background:#fff;padding:10px;border-radius:14px;margin:6px auto 10px;width:min(400px,78vw,58vh)">${code}</div>
+    <p style="color:var(--mute);font-size:15px;margin:0 0 12px">Le client flashe ce code avec l’appareil photo de son téléphone : le ticket s’ouvre, il peut l’enregistrer ou le partager.</p>
+    <div class="row"><button class="btn" id="qrClose" style="flex:1">Fermer</button><button class="btn" id="qrMail" style="flex:1">Par e-mail</button><a class="btn" href="${esc(url)}" target="_blank" rel="noopener" style="flex:1;text-decoration:none;display:inline-flex;align-items:center;justify-content:center">Voir le ticket</a></div></div></div>`;
+  $('#qrClose').onclick=close;$('#qrMail').onclick=()=>openMail(s.id);
   $('#layer').onclick=e=>{if(e.target.id==='sh')close()};
 }
 function warn(m){$('#warn').textContent=m;$('#warn').hidden=!m}
@@ -539,7 +609,7 @@ function renderJournal(){
   <div class="kpis"><div class="kpi lead"><small>Chiffre d’affaires TTC</small><b>${eur(A.ttc)}</b></div><div class="kpi"><small>Tickets</small><b>${A.n}</b></div><div class="kpi"><small>Carte</small><b>${eur(A.pay.cb)}</b></div><div class="kpi"><small>Espèces</small><b>${eur(A.pay.esp)}</b></div></div>
   ${list.length?`<div class="panel scroll"><table><thead><tr><th>N°</th><th>Heure</th><th>Détail</th><th>Vendeur</th><th>Paiement</th><th class="n">Total</th><th></th></tr></thead><tbody>
   ${list.map(s=>`<tr class="${s.annulee?'x':''}"><td>${s.num}</td><td>${hm(s.ts)}</td><td>${s.items.map(i=>esc(i.qty+'× '+fullLabel(i)+(i.flavors?' ('+compact(i.flavors)+')':''))).join('<br>')}</td><td>${esc(s.vendeur||'—')}</td><td>${PAY[s.pay]||esc(s.pay)}${pending.some(p=>p.id===s.id)?' <span class="pill r">à envoyer</span>':''}</td><td class="n">${eur(s.total)}</td>
-  <td style="white-space:nowrap"><button class="link" data-ml="${esc(s.id)}">E-mail</button> · ${s.annulee?'<span class="pill r">annulée</span>':`<button class="link" data-x="${esc(s.id)}">Annuler</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="panel empty">Aucune vente encore aujourd’hui sur ce stand.</div>'}`;
+  <td style="white-space:nowrap"><button class="link" data-ml="${esc(s.id)}">E-mail</button> · <button class="link" data-qr="${esc(s.id)}">QR</button> · ${s.annulee?'<span class="pill r">annulée</span>':`<button class="link" data-x="${esc(s.id)}">Annuler</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="panel empty">Aucune vente encore aujourd’hui sur ce stand.</div>'}`;
 }
 
 /* ---------- Z / export ---------- */
@@ -786,6 +856,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='pbGo'){$('#ticket').scrollIntoView({behavior:'smooth'});return}
   if(e.target.closest('[data-newprod]')){openProdSheet();return}
   const ml=e.target.closest('[data-ml]');if(ml){openMail(ml.dataset.ml);return}
+  const qb=e.target.closest('[data-qr]');if(qb){openQR(qb.dataset.qr);return}
   if(e.target.id==='pCancel'){if($('#pForm').dataset.sheet)close();else{pEdit=null;renderProduits()}return}
   const pe=e.target.closest('[data-pe]');if(pe){pEdit=cprods.find(x=>x.id===pe.dataset.pe)||null;renderProduits();scrollTo(0,0);return}
   const pa=e.target.closest('[data-pa]');if(pa){toggleProd(pa.dataset.pa);return}
