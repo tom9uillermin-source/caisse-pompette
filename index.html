@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png"><link rel="icon" href="img/icon-192.png">
 <meta name="robots" content="noindex">
 <style>*,*::before,*::after{box-sizing:border-box}</style>
-<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796465596"></script>
+<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796484927"></script>
 </head><body><title>Caisse Pompette Noël</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -210,9 +210,9 @@ const DEFAULT=[
   ...BIG.map(f=>({id:'b50_'+slug(f),cat:'b50',label:f,price:PREMIUM.includes(f)?28:25})),
   ...BIG.map(f=>({id:'b3l_'+slug(f),cat:'b3l',label:f,price:PREMIUM.includes(f)?129:109}))
 ];
-const CAT={box:'Box à composer',verre:'Cocktails au verre',vin:'Vins au verre',soft:'Softs',b50:'Bouteilles 50 cL',b3l:'Bag-in-box 3 L',patis:'Pâtisseries & gâteaux',sale:'Salé',pichet:'Pichets de vin',vinb:'Vins en bouteille',boisson:'Boissons sans alcool',autre:'Autres'};
+const CAT={consigne:'Rendu consigne',box:'Box à composer',verre:'Cocktails au verre',vin:'Vins au verre',soft:'Softs',b50:'Bouteilles 50 cL',b3l:'Bag-in-box 3 L',patis:'Pâtisseries & gâteaux',sale:'Salé',pichet:'Pichets de vin',vinb:'Vins en bouteille',boisson:'Boissons sans alcool',autre:'Autres'};
 const CCATS={patis:'Pâtisseries & gâteaux',sale:'Salé',vinb:'Vins en bouteille',pichet:'Pichets de vin',vin:'Vins au verre',boisson:'Boissons sans alcool',autre:'Autres'};
-const FOODC=['patis','sale','autre'];const BARF=['verre','vin','soft','pichet','vinb','boisson'];
+const FOODC=['patis','sale','autre'];const BARF=['verre','vin','soft','pichet','vinb','boisson','consigne'];const CONSIGNE=1;const isCons=s=>s.items.every(i=>i.cat==='consigne');
 const UNIT={b50:'50 cL',b3l:'3 L',box:'',verre:'',vin:'',soft:''};
 const BAR=['verre','vin','soft'];
 const famOf=c=>FOODC.includes(c)?'food':BARF.includes(c)?'bar':'boutique';
@@ -354,7 +354,8 @@ function renderTicket(){
   <div class="tot"><span>Total TTC</span><b>${eur(t)}</b></div>
   <div class="vat">${isFree(stand)?MENTION:'dont TVA : '+eur(cart.reduce((s,l)=>s+lineVat(l,stand),0))}</div>
   <div class="pays">${Object.entries(PAY).map(([k,v])=>`<button class="btn ${k==='cb'?'pri':k==='esp'?'fir':''}" data-pay="${k}" ${cart.length?'':'disabled'}>${k==='cb'?'CB':v}</button>`).join('')}</div>
-  ${cart.length?'<button class="link" id="clear">Vider le ticket</button>':''}`;
+  ${cart.length?'<button class="link" id="clear">Vider le ticket</button>':''}
+  <button class="btn" id="consBtn" style="width:100%;margin-top:12px">↩︎ Rendu consigne verre · ${eur(CONSIGNE)} en espèces</button>`;
   $('#pbTot').textContent=eur(t);
 }
 function addWeighed(id,w){
@@ -421,6 +422,27 @@ function openPay(mode){
   $('#sh').onclick=e=>{const q=e.target.closest('[data-q]');if(q){$('#recu').value=(+q.dataset.q).toFixed(2);upd()}};
   $('#pc').onclick=close;$('#po').onclick=()=>{const r=parseFloat($('#recu').value.replace(',','.'))||t;close();commit('esp',r2(r))};
 }
+function openConsigne(){
+  let n=1;
+  $('#layer').innerHTML=`<div class="sheet" id="sh"><div><h3>Rendu consigne verre</h3>
+    <p style="color:var(--mute);font-size:15px;margin:0 0 10px">Le client rapporte ses verres : on lui rend ${eur(CONSIGNE)} par verre, en espèces.</p>
+    <label>Nombre de verres rendus</label>
+    <div class="row" style="align-items:center;gap:14px;margin:6px 0 10px"><button class="btn" id="cM" style="width:64px;font-size:24px">−</button><b id="cN" style="font-size:34px;min-width:2ch;text-align:center">1</b><button class="btn" id="cP" style="width:64px;font-size:24px">+</button></div>
+    <div class="row" style="margin-bottom:12px">${[1,2,3,4,5,6].map(v=>`<button class="btn" data-cn="${v}">${v}</button>`).join('')}</div>
+    <label>À rendre en espèces</label><div class="big-out" id="cOut"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="cC">Retour</button><button class="btn fir" id="cOk">Valider le rendu</button></div></div></div>`;
+  const upd=()=>{$('#cN').textContent=n;$('#cOut').textContent=eur(n*CONSIGNE)};upd();
+  $('#cM').onclick=()=>{if(n>1){n--;upd()}};$('#cP').onclick=()=>{n++;upd()};
+  $('#sh').onclick=e=>{const b=e.target.closest('[data-cn]');if(b){n=+b.dataset.cn;upd()}else if(e.target.id==='sh')close()};
+  $('#cC').onclick=close;$('#cOk').onclick=()=>{close();commitConsigne(n)};
+}
+function commitConsigne(q){
+  const ts=Date.now();const n=allToday().filter(s=>s.stand===stand).length+1;const t=-r2(q*CONSIGNE);
+  const sale={id:stand+'-'+ts+'-'+Math.random().toString(36).slice(2,6),date:today(),ts,stand,num:n,pay:'esp',total:t,recu:null,annulee:false,kind:'consigne',
+    vendeur:isAdmin()?'Gérant':session.vendeur,items:[{id:'consigne',cat:'consigne',label:'Rendu consigne verre',qty:q,pu:-CONSIGNE}]};
+  pending.push(sale);ls.set('pp_pending',pending);flush();renderAll();
+  lastSale=sale;toast(`Consigne : rendre ${eur(-t)} en espèces (${q} verre${q>1?'s':''})`,()=>cancelSale(sale.id));
+}
 function commit(pay,recu){
   const t=cartTotal();const ts=Date.now();
   const n=allToday().filter(s=>s.stand===stand).length+1;
@@ -478,7 +500,7 @@ function ticketText(s){
   tot=r2(tot);const tva=Object.values(tv).reduce((a,b)=>a+b,0);
   L.push(sep,'TOTAL TTC : '+eur(tot));
   if(isFree(s.stand))L.push(MENTION);else{Object.keys(tv).sort((a,b)=>a-b).forEach(r=>L.push('dont TVA '+pct(+r)+' : '+eur(tv[r])));L.push('Total HT : '+eur(tot-tva))}
-  L.push('Payé par : '+(PAY[s.pay]||s.pay)+(s.pay==='esp'&&s.recu!=null&&s.recu>tot?' (reçu '+eur(s.recu)+', rendu '+eur(s.recu-tot)+')':''),'',
+  L.push((s.total<0?'Rendu en espèces':'Payé par : '+(PAY[s.pay]||s.pay))+(s.pay==='esp'&&s.recu!=null&&s.recu>tot?' (reçu '+eur(s.recu)+', rendu '+eur(s.recu-tot)+')':''),'',
     'Merci de votre visite.',...(SOC.web?[SOC.web]:[]));
   return L.join('\n');
 }
@@ -582,7 +604,7 @@ function syncLabel(){
 function agg(sales,f){
   const inF=it=>!f||famOf(it.cat)===f;
   const ok=sales.filter(s=>!s.annulee&&s.items.some(inF));
-  const A={n:ok.length,nx:sales.filter(s=>s.annulee&&s.items.some(inF)).length,ttc:0,ht:0,tva:0,tva20:0,tva10:0,tvaBy:{},pay:{cb:0,esp:0,chq:0},payN:{cb:0,esp:0,chq:0},prod:{},fl:{},verre:{},box3:0,box6:0,vend:{}};
+  const A={cons:0,consEur:0,n:ok.filter(s=>!isCons(s)).length,nx:sales.filter(s=>s.annulee&&s.items.some(inF)).length,ttc:0,ht:0,tva:0,tva20:0,tva10:0,tvaBy:{},pay:{cb:0,esp:0,chq:0},payN:{cb:0,esp:0,chq:0},prod:{},fl:{},verre:{},box3:0,box6:0,vend:{}};
   FLAVORS.forEach(f=>A.fl[f]={b10:0,b50:0,b3l:0});
   ok.forEach(s=>{const its=s.items.filter(inF);const tot=its.reduce((a,it)=>a+it.qty*it.pu,0);
     A.ttc+=tot;A.pay[s.pay]=(A.pay[s.pay]||0)+tot;A.payN[s.pay]=(A.payN[s.pay]||0)+1;
@@ -593,6 +615,7 @@ function agg(sales,f){
       if(it.cat==='box'){if(it.id==='box6')A.box6+=it.qty;else A.box3+=it.qty;(it.flavors||[]).forEach(f=>F(f).b10+=it.qty)}
       if(it.cat==='b50')F(it.label).b50+=it.qty;
       if(it.cat==='b3l')F(it.label).b3l+=it.qty;
+      if(it.cat==='consigne'){A.cons+=it.qty;A.consEur+=-t}
       if(BAR.includes(it.cat)&&!it.cu)A.verre[it.label]=(A.verre[it.label]||0)+it.qty})});
   for(const r in A.tvaBy)A.tvaBy[r]=r2(A.tvaBy[r]);A.ttc=r2(A.ttc);A.tva=r2(A.tva);A.tva20=r2(A.tva20);A.tva10=r2(A.tva10);A.ht=r2(A.ttc-A.tva);
   const sum=k=>Object.values(A.fl).reduce((s,v)=>s+v[k],0);
@@ -606,7 +629,7 @@ function renderJournal(){
   const list=allToday().filter(s=>s.stand===stand).sort((a,b)=>b.ts-a.ts);
   const A=agg(list);
   $('#v-journal').innerHTML=`<h2>Ventes d’aujourd’hui · ${esc(NAME(stand))}</h2>
-  <div class="kpis"><div class="kpi lead"><small>Chiffre d’affaires TTC</small><b>${eur(A.ttc)}</b></div><div class="kpi"><small>Tickets</small><b>${A.n}</b></div><div class="kpi"><small>Carte</small><b>${eur(A.pay.cb)}</b></div><div class="kpi"><small>Espèces</small><b>${eur(A.pay.esp)}</b></div></div>
+  <div class="kpis"><div class="kpi lead"><small>Chiffre d’affaires TTC</small><b>${eur(A.ttc)}</b></div><div class="kpi"><small>Tickets</small><b>${A.n}</b></div><div class="kpi"><small>Carte</small><b>${eur(A.pay.cb)}</b></div><div class="kpi"><small>Espèces</small><b>${eur(A.pay.esp)}</b></div>${A.cons?`<div class="kpi"><small>Consignes rendues</small><b>${A.cons} verre${A.cons>1?'s':''} · −${eur(A.consEur)}</b></div>`:''}</div>
   ${list.length?`<div class="panel scroll"><table><thead><tr><th>N°</th><th>Heure</th><th>Détail</th><th>Vendeur</th><th>Paiement</th><th class="n">Total</th><th></th></tr></thead><tbody>
   ${list.map(s=>`<tr class="${s.annulee?'x':''}"><td>${s.num}</td><td>${hm(s.ts)}</td><td>${s.items.map(i=>esc(i.qty+'× '+fullLabel(i)+(i.flavors?' ('+compact(i.flavors)+')':''))).join('<br>')}</td><td>${esc(s.vendeur||'—')}</td><td>${PAY[s.pay]||esc(s.pay)}${pending.some(p=>p.id===s.id)?' <span class="pill r">à envoyer</span>':''}</td><td class="n">${eur(s.total)}</td>
   <td style="white-space:nowrap"><button class="link" data-ml="${esc(s.id)}">E-mail</button> · <button class="link" data-qr="${esc(s.id)}">QR</button> · ${s.annulee?'<span class="pill r">annulée</span>':`<button class="link" data-x="${esc(s.id)}">Annuler</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="panel empty">Aucune vente encore aujourd’hui sur ce stand.</div>'}`;
@@ -634,7 +657,8 @@ function renderZ(){
     <div class="kpi"><small>CA HT</small><b>${eur(A.ht)}</b></div>
     <div class="kpi"><small>TVA</small><b>${isFree(zStand)?'<span style="font-size:.55em">non applicable</span>':eur(A.tva)}</b></div>
     <div class="kpi"><small>Tickets${A.nx?` (+${A.nx} annulé${A.nx>1?'s':''})`:''}</small><b>${A.n}</b></div>
-    <div class="kpi"><small>Panier moyen</small><b>${eur(A.n?A.ttc/A.n:0)}</b></div>
+    <div class="kpi"><small>Panier moyen</small><b>${eur(A.n?(A.ttc+A.consEur)/A.n:0)}</b></div>
+    ${A.cons?`<div class="kpi"><small>Consignes rendues (espèces)</small><b>${A.cons} verre${A.cons>1?'s':''} · −${eur(A.consEur)}</b></div>`:''}
   </div>
   <div class="cols">${famsFor(zStand).filter(f=>zStand!=='all'||f!=='food'||agg(sales,'food').n).map(f=>{const B=agg(sales,f);const pr=Object.values(B.prod).sort((a,b)=>b.ca-a.ca);return `<div class="panel fam"><h2>${FAMS[f]}</h2>
     <div class="kpis" style="margin-top:0"><div class="kpi lead"><small>CA TTC</small><b>${eur(B.ttc)}</b></div><div class="kpi"><small>HT</small><b>${eur(B.ht)}</b></div><div class="kpi"><small>TVA${B.n&&!isFree(zStand)?' ('+tvaLbl(B)+')':''}</small><b>${isFree(zStand)?'<span style="font-size:.55em">non applicable</span>':eur(B.tva)}</b></div></div>
@@ -649,7 +673,7 @@ function renderZ(){
       <h2>Tiroir-caisse espèces</h2>
       <div class="row"><div><label for="fond">Fond de caisse (matin)</label><input type="number" step="0.01" inputmode="decimal" id="fond" value="${esc(C.fond??'')}" placeholder="ex. 150"></div>
       <div><label for="compte">Espèces comptées (soir)</label><input type="number" step="0.01" inputmode="decimal" id="compte" value="${esc(C.compte??'')}" placeholder="à compter"></div></div>
-      <table style="margin-top:10px"><tbody><tr><td>Espèces attendues (fond + ventes)</td><td class="n" id="theo">${eur(theo)}</td></tr>
+      <table style="margin-top:10px"><tbody><tr><td>Espèces attendues (fond + ventes − consignes rendues)</td><td class="n" id="theo">${eur(theo)}</td></tr>
       <tr><td>Écart</td><td class="n" id="ecart" style="color:${ecart==null?'':Math.abs(ecart)<0.01?'var(--sage)':'var(--terra)'}"><b>${ecart==null?'—':(ecart>0?'+':'')+eur(ecart)}</b></td></tr></tbody></table>
       <button class="btn pri" id="doZ" style="width:100%;margin-top:14px">${Z?'Re-clôturer la journée':'Clôturer la journée'}</button>`}
       ${Object.keys(A.vend).length?`<h2>Par vendeur</h2><table><tbody>${Object.entries(A.vend).map(([k,v])=>`<tr><td>${esc(k)}</td><td class="n">${eur(v)}</td></tr>`).join('')}</tbody></table>`:''}
@@ -677,7 +701,7 @@ function zCsv(f){
   if((!f||f==='boutique')&&zStand!=='fnour')R.push(['Cocktail','Bouteilles 10 cL (box)','Bouteilles 50 cL','Bag-in-box 3 L'],...FLAVORS.map(f=>[f,A.fl[f].b10,A.fl[f].b50,A.fl[f].b3l]),['Total',A.n10,A.n50,A.n3l],[],['Box de 3',A.box3],['Box de 6',A.box6],[]);
   if((!f||f==='bar')&&A.nv)R.push(['Verres servis','Quantité'],...Object.entries(A.verre).map(([a,b])=>[a,b]),[]);
   R.push(['Vendeur','CA TTC'],...Object.entries(A.vend).map(([a,b])=>[a,num(b)]));
-  if(!f&&zStand!=='all')R.push([],['Fond de caisse',num(+C.fond||0)],['Espèces encaissées',num(A.pay.esp)],['Espèces attendues',num((+C.fond||0)+A.pay.esp)],['Espèces comptées',C.compte!=null&&C.compte!==''?num(+C.compte):''],['Écart',C.compte!=null&&C.compte!==''?num(+C.compte-(+C.fond||0)-A.pay.esp):'']);
+  if(!f&&zStand!=='all')R.push([],['Fond de caisse',num(+C.fond||0)],['Espèces encaissées (net)',num(A.pay.esp)],['dont consignes rendues',num(-A.consEur)],['Espèces attendues',num((+C.fond||0)+A.pay.esp)],['Espèces comptées',C.compte!=null&&C.compte!==''?num(+C.compte):''],['Écart',C.compte!=null&&C.compte!==''?num(+C.compte-(+C.fond||0)-A.pay.esp):'']);
   return csv(R);
 }
 function jCsv(){
@@ -703,7 +727,7 @@ function saveCaisse(){
 }
 async function doCloture(){
   const k=zDate+'_'+zStand;const A=agg(zList());const C=caisseDoc[k]||{};
-  const Z={date:zDate,stand:zStand,ts:Date.now(),par:isAdmin()?'Gérant':session.vendeur,ttc:A.ttc,ht:A.ht,tva:A.tva,n:A.n,cb:r2(A.pay.cb),esp:r2(A.pay.esp),chq:r2(A.pay.chq),n10:A.n10,n50:A.n50,n3l:A.n3l,verres:A.nv,boutique:agg(zList(),'boutique').ttc,food:agg(zList(),'food').ttc,bar:agg(zList(),'bar').ttc,fond:C.fond??null,compte:C.compte??null};
+  const Z={date:zDate,stand:zStand,ts:Date.now(),par:isAdmin()?'Gérant':session.vendeur,ttc:A.ttc,ht:A.ht,tva:A.tva,n:A.n,cb:r2(A.pay.cb),esp:r2(A.pay.esp),chq:r2(A.pay.chq),n10:A.n10,n50:A.n50,n3l:A.n3l,verres:A.nv,consignes:A.cons,consignesEur:r2(A.consEur),boutique:agg(zList(),'boutique').ttc,food:agg(zList(),'food').ttc,bar:agg(zList(),'bar').ttc,fond:C.fond??null,compte:C.compte??null};
   clotures[k]=Z;renderZ();
   if(db)try{await db.doc('clotures/'+k).set(Z);toast('Journée clôturée · pensez à exporter')}catch(e){warn('Clôture non enregistrée, réessayez.')}
 }
@@ -866,6 +890,7 @@ document.addEventListener('click',e=>{
   const d=e.target.closest('[data-dec]');if(d){const l=cart[+d.dataset.dec];l.qty--;if(l.qty<=0)cart.splice(+d.dataset.dec,1);renderKeys();renderTicket();return}
   const p=e.target.closest('[data-pay]');if(p){openPay(p.dataset.pay);return}
   if(e.target.id==='clear'){cart=[];renderKeys();renderTicket();return}
+  if(e.target.closest('#consBtn')){openConsigne();return}
   const x=e.target.closest('[data-x]');if(x){const id=x.dataset.x;x.outerHTML=`<span style="white-space:nowrap"><button class="link" data-xok="${esc(id)}" style="color:var(--terra)">Confirmer</button> · <button class="link" data-xno>Non</button></span>`;return}
   const xo=e.target.closest('[data-xok]');if(xo){cancelSale(xo.dataset.xok);return}
   if(e.target.closest('[data-xno]')){renderJournal();return}
