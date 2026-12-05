@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png"><link rel="icon" href="img/icon-192.png">
 <meta name="robots" content="noindex">
 <style>*,*::before,*::after{box-sizing:border-box}</style>
-<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796484927"></script>
+<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796500343"></script>
 </head><body><title>Caisse Pompette Noël</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -224,6 +224,7 @@ const pct=r=>(Math.round(r*1000)/10).toString().replace('.',',')+' %';
 const famsFor=st=>st==='fnour'?['food','bar']:st==='all'||st==='frejus'?['boutique','food','bar']:['boutique','bar'];
 const DEF_OFF={frejus:Object.fromEntries(['b3l_negroni','b3l_oldfashioned','b3l_maitai','b3l_santamuerte','b3l_lilywang','b3l_cloverclub','b3l_cristalcolada','b3l_rosemaryjane','b3l_amarettosour','b3l_tommysmargarita'].map(k=>[k,true])),straph:{spritz:true,garden:true,redbull:true,blanc:true,rose:true,rouge:true,soft:true},fnour:null};
 const PAY={cb:'Carte bancaire',esp:'Espèces',chq:'Chèque'};
+const payLabel=s=>s.pay==='mix'&&s.split?Object.keys(PAY).filter(k=>s.split[k]).map(k=>PAY[k]+' '+eur(s.split[k])).join(' + '):(PAY[s.pay]||s.pay);
 const VAT=0.2;
 const fImg=f=>'img/b10-'+slug(f)+'.jpg';
 const tile=p=>{const f=famOf(p.cat);const bg=f==='food'?'#e9c99a':f==='bar'?'#b9cbe6':'#e3d6c4';const L=esc((p.label||'?').trim().charAt(0).toUpperCase());return 'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="14" fill="${bg}"/><text x="50" y="66" font-family="Georgia,serif" font-size="48" text-anchor="middle" fill="#1e2937">${L}</text></svg>`)};
@@ -354,6 +355,7 @@ function renderTicket(){
   <div class="tot"><span>Total TTC</span><b>${eur(t)}</b></div>
   <div class="vat">${isFree(stand)?MENTION:'dont TVA : '+eur(cart.reduce((s,l)=>s+lineVat(l,stand),0))}</div>
   <div class="pays">${Object.entries(PAY).map(([k,v])=>`<button class="btn ${k==='cb'?'pri':k==='esp'?'fir':''}" data-pay="${k}" ${cart.length?'':'disabled'}>${k==='cb'?'CB':v}</button>`).join('')}</div>
+  <button class="btn" data-pay="mix" ${cart.length?'':'disabled'} style="width:100%;margin-top:8px">Paiement partagé (carte + espèces…)</button>
   ${cart.length?'<button class="link" id="clear">Vider le ticket</button>':''}
   <button class="btn" id="consBtn" style="width:100%;margin-top:12px">↩︎ Rendu consigne verre · ${eur(CONSIGNE)} en espèces</button>`;
   $('#pbTot').textContent=eur(t);
@@ -409,6 +411,7 @@ const close=()=>{$('#layer').innerHTML='';$('#layer').onclick=null};
 /* ---------- payment ---------- */
 function openPay(mode){
   const t=cartTotal();
+  if(mode==='mix'){openSplit(t);return}
   if(mode!=='esp'){$('#layer').innerHTML=`<div class="sheet" id="sh"><div><h3>${PAY[mode]}</h3><p>Encaisser <b>${eur(t)}</b> par ${PAY[mode].toLowerCase()} ?</p><p style="color:var(--mute);font-size:14px">${mode==='cb'?'Validez ici une fois le paiement accepté sur le terminal CB.':'Chèque à l’ordre de Pompette, avec une pièce d’identité.'}</p><div class="row"><button class="btn" id="pc">Retour</button><button class="btn pri" id="po">Valider la vente</button></div></div></div>`;
     $('#pc').onclick=close;$('#po').onclick=()=>{close();commit(mode,null)};return}
   const quick=[...new Set([Math.ceil(t/5)*5,Math.ceil(t/10)*10,Math.ceil(t/20)*20,50,100,200].filter(v=>v>t))].sort((a,b)=>a-b).slice(0,5);
@@ -443,15 +446,41 @@ function commitConsigne(q){
   pending.push(sale);ls.set('pp_pending',pending);flush();renderAll();
   lastSale=sale;toast(`Consigne : rendre ${eur(-t)} en espèces (${q} verre${q>1?'s':''})`,()=>cancelSale(sale.id));
 }
-function commit(pay,recu){
+function openSplit(t){
+  const nv=id=>r2(parseFloat(($('#'+id).value||'0').replace(',','.'))||0);
+  $('#layer').innerHTML=`<div class="sheet" id="sh"><div><h3>Paiement partagé · ${eur(t)}</h3>
+    <p style="color:var(--mute);font-size:14px;margin:0 0 10px">Saisissez la part payée par carte (et par chèque s’il y en a) : le reste est à payer en espèces.</p>
+    <div class="row"><div style="flex:1"><label for="spCb">Carte bancaire</label><input type="number" id="spCb" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></div>
+    <div style="flex:1"><label for="spChq">Chèque</label><input type="number" id="spChq" inputmode="decimal" step="0.01" min="0" placeholder="0,00"></div></div>
+    <div class="row" style="margin:10px 0"><button class="btn" data-half="1">Moitié / moitié</button></div>
+    <label>Reste en espèces</label><div class="big-out" id="spEsp"></div>
+    <label for="spRecu">Espèces reçues</label><input type="number" id="spRecu" inputmode="decimal" step="0.01" min="0">
+    <label>À rendre</label><div class="big-out" id="spRendu">0,00 €</div>
+    <div class="err" id="spErr"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="pc">Retour</button><button class="btn fir" id="po">Valider la vente</button></div></div></div>`;
+  let recuTouched=false;
+  const upd=()=>{const cb=nv('spCb'),chq=nv('spChq'),esp=r2(t-cb-chq);
+    $('#spEsp').textContent=esp<0?'Trop saisi : '+eur(-esp):eur(esp);$('#spEsp').style.color=esp<0?'var(--terra)':'';
+    if(!recuTouched)$('#spRecu').value=esp>0?esp.toFixed(2):'';
+    const recu=nv('spRecu'),d=r2(recu-Math.max(esp,0));$('#spRendu').textContent=d<0?'Manque '+eur(-d):eur(d);$('#spRendu').style.color=d<0?'var(--terra)':'';
+    const parts=[cb,chq,esp].filter(x=>x>0).length;
+    $('#po').disabled=esp<0||d<0||parts<2;$('#spErr').textContent=esp>=0&&parts<2&&(cb||chq)?'Pour un seul moyen de paiement, utilisez les boutons CB, Espèces ou Chèque.':''};
+  $('#spCb').oninput=upd;$('#spChq').oninput=upd;$('#spRecu').oninput=()=>{recuTouched=true;upd()};
+  $('#sh').onclick=e=>{if(e.target.closest('[data-half]')){$('#spCb').value=r2(Math.round(t*50)/100).toFixed(2);$('#spChq').value='';upd()}else if(e.target.id==='sh')close()};
+  upd();$('#spCb').focus();
+  $('#pc').onclick=close;
+  $('#po').onclick=()=>{const cb=nv('spCb'),chq=nv('spChq'),esp=r2(t-cb-chq);const split={};if(cb)split.cb=cb;if(esp>0)split.esp=esp;if(chq)split.chq=chq;
+    const recu=esp>0?(nv('spRecu')||esp):null;close();commit('mix',recu,split)};
+}
+function commit(pay,recu,split){
   const t=cartTotal();const ts=Date.now();
   const n=allToday().filter(s=>s.stand===stand).length+1;
-  const sale={id:stand+'-'+ts+'-'+Math.random().toString(36).slice(2,6),date:today(),ts,stand,num:n,pay,total:t,recu:recu??null,annulee:false,
+  const sale={id:stand+'-'+ts+'-'+Math.random().toString(36).slice(2,6),date:today(),ts,stand,num:n,pay,...(split?{split}:{}),total:t,recu:recu??null,annulee:false,
     vendeur:isAdmin()?'Gérant':session.vendeur,
     items:cart.map(l=>({id:l.id,cat:l.cat,label:l.label,qty:l.qty,pu:l.pu,...(l.flavors?{flavors:l.flavors}:{}),...(l.tva!=null?{tva:l.tva}:{}),...(l.cu?{cu:1}:{}),...(l.w?{w:l.w}:{})}))};
   cart=[];renderKeys();renderTicket();
   pending.push(sale);ls.set('pp_pending',pending);flush();renderAll();
-  lastSale=sale;toast(`Vente n° ${n} · ${eur(t)} · ${PAY[pay]}`+(recu!=null&&recu>t?` · rendre ${eur(recu-t)}`:''),()=>cancelSale(sale.id),()=>openMail(sale.id),()=>openQR(sale.id));
+  lastSale=sale;const cashDue=split?(split.esp||0):t;toast(`Vente n° ${n} · ${eur(t)} · ${payLabel(sale)}`+(recu!=null&&recu>cashDue?` · rendre ${eur(recu-cashDue)}`:''),()=>cancelSale(sale.id),()=>openMail(sale.id),()=>openQR(sale.id));
 }
 let flushing=false;
 async function flush(){
@@ -500,7 +529,7 @@ function ticketText(s){
   tot=r2(tot);const tva=Object.values(tv).reduce((a,b)=>a+b,0);
   L.push(sep,'TOTAL TTC : '+eur(tot));
   if(isFree(s.stand))L.push(MENTION);else{Object.keys(tv).sort((a,b)=>a-b).forEach(r=>L.push('dont TVA '+pct(+r)+' : '+eur(tv[r])));L.push('Total HT : '+eur(tot-tva))}
-  L.push((s.total<0?'Rendu en espèces':'Payé par : '+(PAY[s.pay]||s.pay))+(s.pay==='esp'&&s.recu!=null&&s.recu>tot?' (reçu '+eur(s.recu)+', rendu '+eur(s.recu-tot)+')':''),'',
+  L.push((s.total<0?'Rendu en espèces':'Payé par : '+payLabel(s))+((s.pay==='esp'||s.pay==='mix')&&s.recu!=null&&s.recu>(s.pay==='mix'?(s.split?.esp||0):tot)?' (espèces reçues '+eur(s.recu)+', rendu '+eur(s.recu-(s.pay==='mix'?(s.split?.esp||0):tot))+')':''),'',
     'Merci de votre visite.',...(SOC.web?[SOC.web]:[]));
   return L.join('\n');
 }
@@ -607,7 +636,7 @@ function agg(sales,f){
   const A={cons:0,consEur:0,n:ok.filter(s=>!isCons(s)).length,nx:sales.filter(s=>s.annulee&&s.items.some(inF)).length,ttc:0,ht:0,tva:0,tva20:0,tva10:0,tvaBy:{},pay:{cb:0,esp:0,chq:0},payN:{cb:0,esp:0,chq:0},prod:{},fl:{},verre:{},box3:0,box6:0,vend:{}};
   FLAVORS.forEach(f=>A.fl[f]={b10:0,b50:0,b3l:0});
   ok.forEach(s=>{const its=s.items.filter(inF);const tot=its.reduce((a,it)=>a+it.qty*it.pu,0);
-    A.ttc+=tot;A.pay[s.pay]=(A.pay[s.pay]||0)+tot;A.payN[s.pay]=(A.payN[s.pay]||0)+1;
+    A.ttc+=tot;if(s.pay==='mix'&&s.split){const sh=s.total?tot/s.total:0;for(const k in s.split){A.pay[k]=(A.pay[k]||0)+s.split[k]*sh;A.payN[k]=(A.payN[k]||0)+1}}else{A.pay[s.pay]=(A.pay[s.pay]||0)+tot;A.payN[s.pay]=(A.payN[s.pay]||0)+1}
     const v=s.vendeur||'—';A.vend[v]=(A.vend[v]||0)+tot;
     its.forEach(it=>{const k=aggLabel(it);const t=it.qty*it.pu,tv=lineVat(it,s.stand),rt=rateOf(it,s.stand);A.tva+=tv;if(rt===0.1)A.tva10+=tv;else if(rt===0.2)A.tva20+=tv;A.tvaBy[rt]=(A.tvaBy[rt]||0)+tv;
       const P=A.prod[k]||(A.prod[k]={label:k,cat:it.cat,r:rt,qty:0,kg:0,ca:0,ht:0});P.qty+=it.qty;if(it.w)P.kg+=it.w*it.qty;P.ca+=t;P.ht+=t-tv;
@@ -631,7 +660,7 @@ function renderJournal(){
   $('#v-journal').innerHTML=`<h2>Ventes d’aujourd’hui · ${esc(NAME(stand))}</h2>
   <div class="kpis"><div class="kpi lead"><small>Chiffre d’affaires TTC</small><b>${eur(A.ttc)}</b></div><div class="kpi"><small>Tickets</small><b>${A.n}</b></div><div class="kpi"><small>Carte</small><b>${eur(A.pay.cb)}</b></div><div class="kpi"><small>Espèces</small><b>${eur(A.pay.esp)}</b></div>${A.cons?`<div class="kpi"><small>Consignes rendues</small><b>${A.cons} verre${A.cons>1?'s':''} · −${eur(A.consEur)}</b></div>`:''}</div>
   ${list.length?`<div class="panel scroll"><table><thead><tr><th>N°</th><th>Heure</th><th>Détail</th><th>Vendeur</th><th>Paiement</th><th class="n">Total</th><th></th></tr></thead><tbody>
-  ${list.map(s=>`<tr class="${s.annulee?'x':''}"><td>${s.num}</td><td>${hm(s.ts)}</td><td>${s.items.map(i=>esc(i.qty+'× '+fullLabel(i)+(i.flavors?' ('+compact(i.flavors)+')':''))).join('<br>')}</td><td>${esc(s.vendeur||'—')}</td><td>${PAY[s.pay]||esc(s.pay)}${pending.some(p=>p.id===s.id)?' <span class="pill r">à envoyer</span>':''}</td><td class="n">${eur(s.total)}</td>
+  ${list.map(s=>`<tr class="${s.annulee?'x':''}"><td>${s.num}</td><td>${hm(s.ts)}</td><td>${s.items.map(i=>esc(i.qty+'× '+fullLabel(i)+(i.flavors?' ('+compact(i.flavors)+')':''))).join('<br>')}</td><td>${esc(s.vendeur||'—')}</td><td>${esc(payLabel(s))}${pending.some(p=>p.id===s.id)?' <span class="pill r">à envoyer</span>':''}</td><td class="n">${eur(s.total)}</td>
   <td style="white-space:nowrap"><button class="link" data-ml="${esc(s.id)}">E-mail</button> · <button class="link" data-qr="${esc(s.id)}">QR</button> · ${s.annulee?'<span class="pill r">annulée</span>':`<button class="link" data-x="${esc(s.id)}">Annuler</button>`}</td></tr>`).join('')}</tbody></table></div>`:'<div class="panel empty">Aucune vente encore aujourd’hui sur ce stand.</div>'}`;
 }
 
@@ -707,7 +736,7 @@ function zCsv(f){
 function jCsv(){
   const R=[['Date','Heure','Stand','Ticket','Vendeur','Activité','Produit','Contenance','Cocktails dans la box','Quantité','PU TTC','Total TTC','Taux TVA','Total HT','TVA','Paiement','Statut']];
   zList().sort((a,b)=>a.ts-b.ts).forEach(s=>s.items.forEach(i=>{const t=i.qty*i.pu;
-    const tv=lineVat(i,s.stand);R.push([s.date,hm(s.ts),STANDS[s.stand],s.num,s.vendeur||'',FAMS[famOf(i.cat)],i.label,i.w?grams(i.w):i.cu?'pièce':i.cat==='b50'?'50 cL':i.cat==='b3l'?'3 L':i.cat==='box'?(i.flavors||[]).length+'×10 cL':'verre',i.flavors?compact(i.flavors):'',i.qty,num(i.pu),num(t),(isFree(s.stand)?'non applicable':pct(rateOf(i,s.stand))),num(t-tv),num(tv),PAY[s.pay],s.annulee?'Annulée':'Validée'])}));
+    const tv=lineVat(i,s.stand);R.push([s.date,hm(s.ts),STANDS[s.stand],s.num,s.vendeur||'',FAMS[famOf(i.cat)],i.label,i.w?grams(i.w):i.cu?'pièce':i.cat==='b50'?'50 cL':i.cat==='b3l'?'3 L':i.cat==='box'?(i.flavors||[]).length+'×10 cL':'verre',i.flavors?compact(i.flavors):'',i.qty,num(i.pu),num(t),(isFree(s.stand)?'non applicable':pct(rateOf(i,s.stand))),num(t-tv),num(tv),payLabel(s),s.annulee?'Annulée':'Validée'])}));
   return csv(R);
 }
 async function exportFile(name,data){
