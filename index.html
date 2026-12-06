@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png"><link rel="icon" href="img/icon-192.png">
 <meta name="robots" content="noindex">
 <style>*,*::before,*::after{box-sizing:border-box}</style>
-<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796500343"></script>
+<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796541851"></script>
 </head><body><title>Caisse Pompette Noël</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -482,13 +482,13 @@ function commit(pay,recu,split){
   pending.push(sale);ls.set('pp_pending',pending);flush();renderAll();
   lastSale=sale;const cashDue=split?(split.esp||0):t;toast(`Vente n° ${n} · ${eur(t)} · ${payLabel(sale)}`+(recu!=null&&recu>cashDue?` · rendre ${eur(recu-cashDue)}`:''),()=>cancelSale(sale.id),()=>openMail(sale.id),()=>openQR(sale.id));
 }
-let flushing=false;
+let flushing=false,flushErr=null;
 async function flush(){
   if(flushing||!db||!pending.length){syncLabel();return}
-  flushing=true;
+  flushing=true;flushErr=null;
   for(const s of pending.slice()){
     try{await db.collection('ventes').doc(s.id).set(s);pending=pending.filter(p=>p.id!==s.id);ls.set('pp_pending',pending)}
-    catch(e){if(e&&e.code==='invalid_argument')warn('Votre compte ne peut pas enregistrer de ventes. Demandez à Tom un accès « Contributeur » à la caisse.');break}
+    catch(e){flushErr=e;if(e&&e.code==='invalid_argument')warn('Votre compte ne peut pas enregistrer de ventes. Demandez à Tom un accès « Contributeur » à la caisse.');break}
   }
   flushing=false;syncLabel();
 }
@@ -626,7 +626,8 @@ function warn(m){$('#warn').textContent=m;$('#warn').hidden=!m}
 function syncLabel(){
   const el=$('#sync');if(!el)return;
   if(!db){el.textContent='Hors ligne · ventes gardées ici';return}
-  el.textContent=pending.length?`${pending.length} vente${pending.length>1?'s':''} à envoyer`:'Synchronisé';
+  el.textContent=pending.length?`${pending.length} vente${pending.length>1?'s':''} à envoyer`+(flushErr?(navigator.onLine===false||/fetch|network|internet|load failed/i.test(String(flushErr.message||flushErr))?' · pas de réseau':' · erreur serveur')+' · touchez pour réessayer':''):'Synchronisé';
+  el.style.cursor=pending.length?'pointer':'';el.onclick=pending.length?()=>{el.textContent='Envoi…';flush()}:null;
 }
 
 /* ---------- aggregation ---------- */
@@ -758,7 +759,7 @@ async function doCloture(){
   const k=zDate+'_'+zStand;const A=agg(zList());const C=caisseDoc[k]||{};
   const Z={date:zDate,stand:zStand,ts:Date.now(),par:isAdmin()?'Gérant':session.vendeur,ttc:A.ttc,ht:A.ht,tva:A.tva,n:A.n,cb:r2(A.pay.cb),esp:r2(A.pay.esp),chq:r2(A.pay.chq),n10:A.n10,n50:A.n50,n3l:A.n3l,verres:A.nv,consignes:A.cons,consignesEur:r2(A.consEur),boutique:agg(zList(),'boutique').ttc,food:agg(zList(),'food').ttc,bar:agg(zList(),'bar').ttc,fond:C.fond??null,compte:C.compte??null};
   clotures[k]=Z;renderZ();
-  if(db)try{await db.doc('clotures/'+k).set(Z);toast('Journée clôturée · pensez à exporter')}catch(e){warn('Clôture non enregistrée, réessayez.')}
+  if(db)try{await db.doc('clotures/'+k).set(Z);toast('Journée clôturée · pensez à exporter')}catch(e){warn('Clôture non enregistrée : la tablette n’arrive pas à joindre le serveur (connexion internet ?). Réessayez quand le réseau revient.')}
 }
 
 /* ---------- admin: prix & accès ---------- */
