@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="img/icon-180.png"><link rel="icon" href="img/icon-192.png">
 <meta name="robots" content="noindex">
 <style>*,*::before,*::after{box-sizing:border-box}</style>
-<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1796541851"></script>
+<script>window.CAISSE_CONFIG={"url": "https://gujgrzaqrdhrbpkxrgyh.supabase.co", "anon": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd1amdyemFxcmRocmJwa3hyZ3loIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTIxMTQsImV4cCI6MjExMDc2ODExNH0.gp1vnHFHvwacZTt99LwVHoGYQVHnhfmmAd4CuBTfAEA"};</script><script src="bridge.js?v=1797052855"></script>
 </head><body><title>Caisse Pompette Noël</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -207,7 +207,7 @@ const DEFAULT=[
   {id:'rouge',cat:'vin',label:'Verre de vin rouge',price:5},
   {id:'soft',cat:'soft',label:'Soft',price:3},
   {id:'redbull',cat:'soft',label:'Red Bull',price:3.5},
-  ...BIG.map(f=>({id:'b50_'+slug(f),cat:'b50',label:f,price:PREMIUM.includes(f)?28:25})),
+  ...FLAVORS.map(f=>({id:'b50_'+slug(f),cat:'b50',label:f,price:PREMIUM.includes(f)?28:25})),
   ...BIG.map(f=>({id:'b3l_'+slug(f),cat:'b3l',label:f,price:PREMIUM.includes(f)?129:109}))
 ];
 const CAT={consigne:'Rendu consigne',box:'Box à composer',verre:'Cocktails au verre',vin:'Vins au verre',soft:'Softs',b50:'Bouteilles 50 cL',b3l:'Bag-in-box 3 L',patis:'Pâtisseries & gâteaux',sale:'Salé',pichet:'Pichets de vin',vinb:'Vins en bouteille',boisson:'Boissons sans alcool',autre:'Autres'};
@@ -785,7 +785,7 @@ function renderAcces(){
 }
 
 /* ---------- stock ---------- */
-const SKEYS=()=>[...FLAVORS.flatMap(f=>(ONLY10.includes(f)?['b10_']:['b10_','b50_','b3l_']).map(k=>k+slug(f))),'box3','box6'];
+const SKEYS=()=>[...FLAVORS.flatMap(f=>(ONLY10.includes(f)?['b10_','b50_']:['b10_','b50_','b3l_']).map(k=>k+slug(f))),'box3','box6'];
 const LOW=k=>k.startsWith('b10_')?6:k.startsWith('b50_')?3:k.startsWith('b3l_')?1:3;
 let mvts=[],stockSales={},stockSubs={};
 function subStock(st){
@@ -813,7 +813,7 @@ function stockTable(st,editType){
   const {S}=stockOf(st);
   const cell=k=>editType?`<td class="n mv"><input type="number" min="0" step="1" inputmode="numeric" data-mv="${k}" value="${editType==='inventaire'?Math.max(0,S[k]||0):''}" placeholder="0"></td>`:`<td class="n ${(S[k]||0)<=LOW(k)?'low':''}">${S[k]||0}</td>`;
   return `<div class="scroll"><table><thead><tr><th>Cocktail</th><th class="n">10 cL</th><th class="n">50 cL</th><th class="n">3 L</th></tr></thead><tbody>
-  ${FLAVORS.map(f=>{const s=slug(f);return `<tr><td><img class="mini" src="${fImg(f)}" alt="">${esc(f)}</td>${cell('b10_'+s)}${ONLY10.includes(f)?'<td class="n">—</td><td class="n">—</td>':cell('b50_'+s)+cell('b3l_'+s)}</tr>`}).join('')}
+  ${FLAVORS.map(f=>{const s=slug(f);return `<tr><td><img class="mini" src="${fImg(f)}" alt="">${esc(f)}</td>${cell('b10_'+s)}${ONLY10.includes(f)?cell('b50_'+s)+'<td class="n">—</td>':cell('b50_'+s)+cell('b3l_'+s)}</tr>`}).join('')}
   <tr><td><img class="mini" src="img/box3.jpg" alt="">Boîtes Box de 3 (vides)</td>${cell('box3')}<td></td><td></td></tr>
   <tr><td><img class="mini" src="img/box6.jpg" alt="">Boîtes Box de 6 (vides)</td>${cell('box6')}<td></td><td></td></tr>
   </tbody></table></div>`;
